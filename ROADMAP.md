@@ -2,8 +2,8 @@
 
 Ordered by how much each entry limits a real deployment.
 
-1. **A live deny and a live `tool.check`.** `tool.call` rewrite is now driven end to end through a
-   command's `$.tool.call`; denying a call and `tool.check` answers are still unit-tested only.
+1. **A live deny and a live `tool.check`.** A `tool.call` rewrite is now tested through a command's
+   `$.tool.call` against real Claude Code. Denying a call and `tool.check` answers have unit tests only.
 2. **`claude plugin test` support.** It stubs `$.process.*`, so a Go mod cannot use it; ship a
    test double for the bridge or a `modgo test` that runs the live path.
 3. **Bridge more of `$`.** Callback methods (`$.clock.every`, `$.state`), `$.env` and the drawing
