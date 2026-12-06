@@ -8,8 +8,8 @@ generates a small JavaScript shim that forwards each event to your binary and ca
 `$` calls and `next(e)` your handler asks for.
 
 > **Beta.** `v0.2.0-beta.1` is feature-complete for the first stable release: all documented
-> events are typed, it builds for Linux, macOS and Windows, and the daemon, one-shot and auto
-> transports are tested end to end against real Claude Code. The API may still change before
+> events are typed, it builds for Linux, macOS and Windows, and the end-to-end tests run the
+> daemon, one-shot and auto transports against real Claude Code. The API may still change before
 > `v0.2.0`, with a note in the [changelog](CHANGELOG.md). Pin the version: Go's `@latest` skips
 > pre-releases.
 
@@ -20,8 +20,8 @@ go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.1
 go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.1
 ```
 
-Requires Go 1.23+ and Claude Code with mods (2.1.290+). Tested against the release pinned in
-[UPSTREAM.md](UPSTREAM.md).
+Requires Go 1.23+ and Claude Code with mods (2.1.290+). The Claude Code release it was last run
+against is pinned in [UPSTREAM.md](UPSTREAM.md).
 
 ## Quickstart
 
@@ -86,7 +86,7 @@ pass `0` to never exit; keep state that must survive in `$.store`.
 ## Limits
 
 - Not bridged: callback methods (`$.clock.every`, `$.state`), `$.env`, `$.ui.open/resolve/blit`.
-- Windows is supported: `modgo build -targets windows/amd64` writes `bin/windows-amd64/<name>.exe`, and the shim detects Windows from the plugin's path and picks the binary by `%PROCESSOR_ARCHITECTURE%`. CI runs the end-to-end suite on `windows-latest`.
+- Windows works: `modgo build -targets windows/amd64` writes `bin/windows-amd64/<name>.exe`, and the shim detects Windows from the plugin's path and picks the binary by `%PROCESSOR_ARCHITECTURE%`. CI runs the end-to-end suite on `windows-latest`.
 - Hooks have a 10 s budget of their own execution; awaits on bridged calls do not count.
 
 ## Testing
