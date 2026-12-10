@@ -1,0 +1,130 @@
+The snippets register handlers on an `app` made with `mods.New`. Call `app.Run()` after registering.
+Claude Code refuses to load a module that registers the same event twice without a filter, so give
+each of `OnSessionStart`, `OnPromptSubmit` and the like at most one handler per mod.
+
+## Refuse a tool call
+
+`OnToolCall("Bash", ...)` runs before each Bash call; `""` runs it before every tool. `e.Input` holds
+the tool's own arguments as JSON, such as `command` for Bash or `file_path` for Read. Return
+`mods.Deny(reason)` to refuse, and Claude reads the reason. Return `c.Pass()` to let the call through.
+The [example on the front page](/) is a complete mod doing this.
+
+## Refuse when the handler fails
+
+An error or panic from a handler does not block anything: Claude Code skips the hook and the tool
+runs. The generated module sets no `.catch` handler, so turn failures into a refusal in Go:
+
+```go include=mods/site_test.go#failclosed
+```
+
+Wrap each handler you register, as in `app.OnToolCall("Bash", failClosed(guard))`, where `guard` is
+your handler function.
+
+This works only while your code is running. If the binary is missing, was not built for the platform,
+or takes longer than Claude Code allows, the hook is skipped and the call runs. A hook that must hold
+in those cases belongs in Claude Code's
+[permission rules](https://code.claude.com/docs/en/permissions) or in a JavaScript mod with `.catch`.
+
+## Rewrite a tool call
+
+Build the new event from `c.Raw()` and pass it to `c.Next`:
+
+```go include=mods/site_test.go#rewrite
+```
+
+Do not pass the typed event to `c.Next`. `ToolCallEvent.Input` is not serialised, so `c.Next(e)` sends
+a Bash call with no `command`, and the tool fails with `InputValidationError`. Other typed events keep
+only the fields in the struct, so rewrite them from `c.Raw()` too.
+
+## Answer a permission check
+
+`tool.check` is where Claude Code asks whether a call is allowed. Answer with `mods.Allow`,
+`mods.Ask` or `mods.DenyCheck`:
+
+```go include=mods/site_test.go#check
+```
+
+Your organization's policy can keep a user's mod from loosening a decision.
+
+## Add a command and keep state
+
+Register the command at `session.start`, then handle it with `OnCommand`. `c.Store` is `$.store`,
+which outlives the mod's process:
+
+```go include=mods/site_test.go#state
+```
+
+The mutex matters: the daemon runs handlers concurrently, and a read followed by a write is two
+calls. It protects one session only.
+
+A variable in your program also lasts between events, but only under the daemon transport and only
+until the daemon exits. With the default `auto` transport a mod can end up running one process per
+step, so keep anything you care about in `c.Store`.
+
+## Call a method that has no helper
+
+Declare it with `Uses`, then use `c.Call`. The result is the method's JSON:
+
+```go include=mods/site_test.go#call
+```
+
+On Claude Code 2.1.332, `/version` answers with the `version`, `base` and `builtAt` of the running
+build. The [reference](/reference/#mods-api-methods) lists the methods and helpers.
+
+## Hook an event that has no typed handler
+
+`app.On` takes any event name and hands you the raw JSON. `mods.Where` adds a filter:
+
+```go include=mods/site_test.go#anyevent
+```
+
+Streaming events such as `turn.step` do not work: the module fails validation with
+`turn.step streams, so it takes async function*`.
+
+## Print nothing to standard output
+
+In the one-process-per-step transport, standard output carries the reply to Claude Code. A
+`fmt.Println` in a handler corrupts it and the hook fails. To show a line to the user, declare
+`mods.UILog` and call `c.UI.Log`.
+
+## Test a mod
+
+`claude plugin test` replaces `$.process`, which is how the plugin reaches your binary, so it cannot
+run a Go mod. Two things do work:
+
+- Put the decision in an ordinary function and test it with `go test`.
+- Build the plugin and drive a command with `claude -p "/yourcommand" --plugin-dir plugin`. A handler
+  can answer a command without any model call. To exercise a `tool.call` hook the
+  same way, have a command raise the call with `c.Call(mods.ToolCall, ...)`, as
+  [the library's own test](https://github.com/taumatix/claude-mods-go/blob/main/e2e/toolcall/main.go)
+  does.
+
+When a hook fails, `claude -p` prints it:
+
+```text
+guard: tool.call hook skipped: threw guard: $.process.run(...
+```
+
+## Build for other machines
+
+By default `modgo build` compiles for the machine it runs on. List the platforms you need:
+
+```sh
+modgo build -targets linux/amd64,linux/arm64,darwin/arm64,windows/amd64 -o plugin .
+```
+
+Binaries are built with `CGO_ENABLED=0`, so cgo packages will not compile. Each one is a whole Go
+program; the `hello` example is 9 MB on darwin/arm64.
+
+With more than one target, the generated module finds the platform at run time with `uname -sm`, or
+`%PROCESSOR_ARCHITECTURE%` on Windows, so `claude plugin validate` lists `$.process.run` whichever
+transport you chose.
+
+## Share the plugin
+
+The output directory is an ordinary Claude Code plugin, binaries included. Anthropic's
+[Share your mod](https://code.claude.com/docs/en/plugins/mods/create#share-your-mod) describes the
+ways to hand one to other people; this library's tests only load plugins with `--plugin-dir`.
+
+Each build deletes and rewrites `hooks/`, `bin/` and `.claude-plugin/` in the output directory. A
+README or LICENSE you add at the top of that directory stays.

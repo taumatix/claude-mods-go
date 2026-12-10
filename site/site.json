@@ -1,0 +1,43 @@
+{
+  "repo": "claude-mods-go",
+  "title": "claude-mods-go: write Claude Code mods in Go",
+  "description": "Write Claude Code mods in Go. The modgo tool packages a Go program as a mods plugin; the mods package is what the program imports.",
+  "headline": "Write Claude Code mods in *Go*",
+  "lede": "You write the hook handlers in Go. modgo compiles them and generates the JavaScript module that Claude Code loads, which forwards each event to your program.",
+  "status": "beta",
+  "prerelease": "v0.2.0-beta.1",
+  "license": "Apache-2.0",
+  "install": "go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.1",
+  "godoc": "https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods",
+  "footer_note": "Not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic's trademarks.",
+  "pages": [
+    {
+      "slug": "getting-started",
+      "title": "Getting started",
+      "summary": "From an empty directory to a /hello command answered by Go.",
+      "nav": true
+    },
+    {
+      "slug": "guides",
+      "title": "Guides",
+      "summary": "Guard and rewrite tool calls, keep state, call the rest of the mods API, test and ship a mod.",
+      "nav": true
+    },
+    {
+      "slug": "reference",
+      "title": "Reference",
+      "summary": "modgo flags, handler return values, events, mods API methods and error messages.",
+      "nav": true
+    },
+    {
+      "slug": "how-it-works",
+      "title": "How it works",
+      "summary": "The generated shim, the two transports and how long the daemon lives."
+    },
+    {
+      "slug": "limits",
+      "title": "Limits and stability",
+      "summary": "What fails open, what the binary can reach, what is not bridged and what has been tested."
+    }
+  ]
+}

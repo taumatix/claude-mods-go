@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference | claude-mods-go</title>
+  <meta name="description" content="modgo flags, handler return values, events, mods API methods and error messages.">
+  <link rel="canonical" href="https://claude-mods-go.taumatix.dev/reference/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-mods-go: write Claude Code mods in Go">
+  <meta property="og:description" content="Write Claude Code mods in Go. The modgo tool packages a Go program as a mods plugin; the mods package is what the program imports.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-mods-go.taumatix.dev/reference/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-mods-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/guides/">Guides</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-mods-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/reference/" aria-current="page">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Reference</h1>
+    <nav class="toc" aria-label="On this page"><a href="#modgo">modgo</a><a href="#app">App</a><a href="#what-a-handler-returns">What a handler returns</a><a href="#events">Events</a><a href="#mods-api-methods">Mods API methods</a><a href="#error-messages">Error messages</a></nav>
+    <h2 id="modgo">modgo</h2>
+<pre><code class="language-text">usage: modgo build [-o dir] [-transport auto|daemon|once] [-targets os/arch,...] [package]
+       modgo validate [dir]
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>build</code> flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o</code></td>
+<td><code>plugin</code></td>
+<td>Output plugin directory.</td>
+</tr>
+<tr>
+<td><code>-transport</code></td>
+<td><code>auto</code></td>
+<td><code>auto</code>, <code>daemon</code> or <code>once</code>. See <a href="/how-it-works/#transports">transports</a>.</td>
+</tr>
+<tr>
+<td><code>-targets</code></td>
+<td>the host's</td>
+<td>Comma-separated <code>GOOS/GOARCH</code> list.</td>
+</tr>
+<tr>
+<td><code>-author</code></td>
+<td><code>modgo</code></td>
+<td>Author name written to <code>plugin.json</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The package argument defaults to <code>.</code>. <code>modgo validate</code> runs <code>claude plugin validate</code> on the
+directory, <code>plugin</code> unless you name one.</p>
+<h2 id="app">App</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mods.New(name)</code></td>
+<td>The plugin name: letters, digits and hyphens, at most 64. Claude Code reserves names such as those starting <code>claude-</code> or <code>anthropic-</code>; <code>modgo build</code> accepts them and <code>modgo validate</code> rejects them.</td>
+</tr>
+<tr>
+<td><code>Version(v)</code></td>
+<td>Plugin version, <code>0.1.0</code> if unset.</td>
+</tr>
+<tr>
+<td><code>Describe(d)</code></td>
+<td>Plugin description.</td>
+</tr>
+<tr>
+<td><code>Uses(methods...)</code></td>
+<td>The mods API methods the handlers call.</td>
+</tr>
+<tr>
+<td><code>IdleTimeout(d)</code></td>
+<td>How long an idle daemon stays up. 30 minutes if unset, at least 1 second; <code>0</code> or less means never exit.</td>
+</tr>
+<tr>
+<td><code>On(event, handler, mods.Where(key, value))</code></td>
+<td>Register any event, with optional filters.</td>
+</tr>
+<tr>
+<td><code>Run()</code></td>
+<td>The whole of <code>main</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-a-handler-returns">What a handler returns</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Return</th>
+<th>Claude Code gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c.Pass()</code></td>
+<td>The result of <code>next(e)</code> with the event unchanged.</td>
+</tr>
+<tr>
+<td><code>c.Next(ev)</code></td>
+<td>The result of <code>next(ev)</code>.</td>
+</tr>
+<tr>
+<td><code>nil, nil</code></td>
+<td><code>next(e)</code>, or the result of the last <code>Next</code> if you already called it.</td>
+</tr>
+<tr>
+<td><code>mods.Text(s)</code></td>
+<td>For <code>command.run</code>: a line in the transcript.</td>
+</tr>
+<tr>
+<td><code>mods.Deny(reason)</code></td>
+<td>For <code>tool.call</code>: a refusal.</td>
+</tr>
+<tr>
+<td><code>mods.Allow</code>, <code>mods.Ask</code>, <code>mods.DenyCheck</code></td>
+<td>For <code>tool.check</code>: a decision.</td>
+</tr>
+<tr>
+<td>any other JSON-encodable value</td>
+<td>That value, as the hook's result.</td>
+</tr>
+<tr>
+<td>an error</td>
+<td>The hook fails and Claude Code skips it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="events">Events</h2>
+<p>Each typed method takes your handler. Those with a filter take it first, and <code>&quot;&quot;</code> means all.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Method</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session.start</code></td>
+<td><code>OnSessionStart</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>session.end</code></td>
+<td><code>OnSessionEnd</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>session.stop</code></td>
+<td><code>OnSessionStop</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>session.compact</code></td>
+<td><code>OnSessionCompact</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>turn.start</code></td>
+<td><code>OnTurnStart</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>turn.complete</code></td>
+<td><code>OnTurnComplete</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>prompt.submit</code></td>
+<td><code>OnPromptSubmit</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>prompt.fill</code></td>
+<td><code>OnPromptFill</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>prompt.suggest</code></td>
+<td><code>OnPromptSuggest</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>command.run</code></td>
+<td><code>OnCommand</code></td>
+<td>command name (required)</td>
+</tr>
+<tr>
+<td><code>command.describe</code></td>
+<td><code>OnCommandDescribe</code></td>
+<td>command name</td>
+</tr>
+<tr>
+<td><code>tool.call</code></td>
+<td><code>OnToolCall</code></td>
+<td>tool name</td>
+</tr>
+<tr>
+<td><code>tool.check</code></td>
+<td><code>OnToolCheck</code></td>
+<td>tool name</td>
+</tr>
+<tr>
+<td><code>tool.describe</code></td>
+<td><code>OnToolDescribe</code></td>
+<td>tool name</td>
+</tr>
+<tr>
+<td><code>tool.offer</code></td>
+<td><code>OnToolOffer</code></td>
+<td>tool name</td>
+</tr>
+<tr>
+<td><code>config.set</code></td>
+<td><code>OnConfigSet</code></td>
+<td><code>/config</code> key</td>
+</tr>
+<tr>
+<td><code>agent.spawn</code></td>
+<td><code>OnAgentSpawn</code></td>
+<td>subagent type</td>
+</tr>
+<tr>
+<td><code>agent.offer</code></td>
+<td><code>OnAgentOffer</code></td>
+<td>subagent type</td>
+</tr>
+</tbody>
+</table></div>
+<p>The structs carry the fields most mods read. <code>c.Raw()</code> is the whole event.</p>
+<p>Claude Code gives all <code>session.end</code> hooks together 1.5 seconds by default, so keep that handler
+short.</p>
+<h2 id="mods-api-methods">Mods API methods</h2>
+<p>These helpers exist on <code>Ctx</code>. Each needs its method declared with <code>Uses</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Helper</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c.UI</code></td>
+<td><code>Toast</code>, <code>Status</code> (<code>&quot;&quot;</code> clears it), <code>Log</code></td>
+</tr>
+<tr>
+<td><code>c.Command</code></td>
+<td><code>Register</code></td>
+</tr>
+<tr>
+<td><code>c.Tool</code></td>
+<td><code>Register</code></td>
+</tr>
+<tr>
+<td><code>c.FS</code></td>
+<td><code>Read</code>, <code>Write</code>, <code>Exists</code></td>
+</tr>
+<tr>
+<td><code>c.Store</code></td>
+<td><code>Get</code>, <code>Set</code>, <code>Delete</code>, <code>Keys</code></td>
+</tr>
+<tr>
+<td><code>c.HTTP</code></td>
+<td><code>Fetch</code></td>
+</tr>
+<tr>
+<td><code>c.Process</code></td>
+<td><code>Run</code></td>
+</tr>
+<tr>
+<td><code>c.Model</code></td>
+<td><code>Complete</code> (returns raw JSON, since the shape varies between Claude Code versions)</td>
+</tr>
+<tr>
+<td><code>c.Session</code></td>
+<td><code>Cwd</code>, <code>ID</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>c.Call(method, args...)</code> reaches every method below. Anthropic's
+<a href="https://code.claude.com/docs/en/plugins/mods/reference">mods reference</a> describes their arguments.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Namespace</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ui</code></td>
+<td><code>invalidate</code>, <code>close</code>, <code>panes</code>, <code>focus</code>, <code>scroll</code>, <code>toast</code>, <code>status</code>, <code>log</code>, <code>notice</code>, <code>ask</code>, <code>copy</code>, <code>selection</code></td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td><code>register</code>, <code>run</code>, <code>list</code></td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td><code>register</code>, <code>call</code>, <code>check</code>, <code>list</code></td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td><code>register</code>, <code>spawn</code>, <code>list</code></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td><code>complete</code>, <code>fork</code>, <code>classify</code></td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td><code>submit</code>, <code>read</code>, <code>fill</code>, <code>suggest</code>, <code>compose</code></td>
+</tr>
+<tr>
+<td><code>turn</code></td>
+<td><code>abort</code></td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td><code>messages</code>, <code>cwd</code>, <code>root</code>, <code>model</code>, <code>turns</code>, <code>id</code>, <code>repo</code>, <code>surfaces</code>, <code>usage</code>, <code>version</code>, <code>compact</code>, <code>send</code>, <code>append</code>, <code>authorize</code></td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td><code>list</code>, <code>set</code></td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td><code>read</code></td>
+</tr>
+<tr>
+<td><code>fs</code></td>
+<td><code>read</code>, <code>write</code>, <code>list</code>, <code>exists</code>, <code>stat</code>, <code>ancestors</code></td>
+</tr>
+<tr>
+<td><code>store</code></td>
+<td><code>get</code>, <code>set</code>, <code>delete</code>, <code>keys</code></td>
+</tr>
+<tr>
+<td><code>clock</code></td>
+<td><code>now</code>, <code>sleep</code></td>
+</tr>
+<tr>
+<td><code>http</code></td>
+<td><code>fetch</code></td>
+</tr>
+<tr>
+<td><code>process</code></td>
+<td><code>run</code></td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td><code>call</code>, <code>connect</code></td>
+</tr>
+<tr>
+<td><code>audio</code></td>
+<td><code>play</code>, <code>speak</code></td>
+</tr>
+<tr>
+<td><code>telemetry</code></td>
+<td><code>log</code>, <code>mark</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A failed call, or a failed <code>next(e)</code>, returns a <code>*mods.HostError</code> with the <code>Method</code> and JavaScript's
+<code>Message</code>.</p>
+<h2 id="error-messages">Error messages</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>modgo: reading the manifest: exit status 1</code></td>
+<td>The program could not describe itself, and modgo drops the reason. Run <code>go run . manifest</code> to see it.</td>
+</tr>
+<tr>
+<td><code>mods: x registers no hooks</code></td>
+<td>Register at least one handler.</td>
+</tr>
+<tr>
+<td><code>mods: &quot;ui.open&quot; cannot be bridged</code></td>
+<td><code>Uses</code> names a method that is not in the table above.</td>
+</tr>
+<tr>
+<td><code>mods: store.get is not declared; add it with App.Uses</code></td>
+<td>Add the method to <code>Uses</code> and rebuild.</td>
+</tr>
+<tr>
+<td><code>modgen: &quot;x_y&quot; is not a valid plugin name</code></td>
+<td>Use letters, digits and hyphens.</td>
+</tr>
+<tr>
+<td><code>target &quot;windows&quot;: want os/arch</code></td>
+<td>Write <code>windows/amd64</code>.</td>
+</tr>
+<tr>
+<td><code>no build for linux-arm64 (have darwin-arm64)</code></td>
+<td>The plugin has several targets and none matches this machine. Add it to <code>-targets</code>. A plugin built for one platform does not check, and fails to start the binary.</td>
+</tr>
+<tr>
+<td><code>mods: handler is not deterministic</code></td>
+<td>Under <code>once</code>, a re-run made a different call. See <a href="/how-it-works/#transports">transports</a>.</td>
+</tr>
+<tr>
+<td><code>daemon exited before listening</code></td>
+<td>The binary did not start; the text after the colon is what it printed.</td>
+</tr>
+<tr>
+<td><code>daemon /resume answered 404: no run</code></td>
+<td>A <code>$</code> call or <code>next(e)</code> took over an hour and the daemon forgot the event.</td>
+</tr>
+<tr>
+<td><code>on(&quot;prompt.submit&quot;) is registered twice without a matcher</code></td>
+<td>Keep one unfiltered handler per event.</td>
+</tr>
+<tr>
+<td><code>the shim and the binary are from different builds</code></td>
+<td>Rebuild the plugin.</td>
+</tr>
+</tbody>
+</table></div>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/guides/">&larr; Guides</a></span>
+      <span><a href="/how-it-works/">How it works &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s trademarks.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-mods-go">Source</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

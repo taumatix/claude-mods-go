@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works | claude-mods-go</title>
+  <meta name="description" content="The generated shim, the two transports and how long the daemon lives.">
+  <link rel="canonical" href="https://claude-mods-go.taumatix.dev/how-it-works/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-mods-go: write Claude Code mods in Go">
+  <meta property="og:description" content="Write Claude Code mods in Go. The modgo tool packages a Go program as a mods plugin; the mods package is what the program imports.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-mods-go.taumatix.dev/how-it-works/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-mods-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/guides/">Guides</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-mods-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/" aria-current="page">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>How it works</h1>
+    <nav class="toc" aria-label="On this page"><a href="#one-event-step-by-step">One event, step by step</a><a href="#transports">Transports</a><a href="#how-long-the-daemon-lives">How long the daemon lives</a><a href="#time-and-size-limits">Time and size limits</a></nav>
+    <h2 id="one-event-step-by-step">One event, step by step</h2>
+<p>Claude Code loads <code>hooks/register.js</code>, which modgo generated from what your program registers. When
+an event fires:</p>
+<ol>
+<li>The module sends the event to your binary.</li>
+<li>Your handler runs. Each time it calls the mods API or <code>next(e)</code>, the binary replies with that
+request instead.</li>
+<li>The module makes the call on <code>$</code>, or calls <code>next</code>, and sends the result back.</li>
+<li>Steps 2 and 3 repeat until the handler returns, and the module returns that value from the hook.</li>
+</ol>
+<p>The module contains one <code>$.noun.method(</code> call for each method in <code>Uses</code>, and no others besides the
+ones it needs to reach the binary. Claude Code requires calls on <code>$</code> to be written out like that,
+which is why you declare them. <code>claude plugin validate</code> reports them.</p>
+<p>That list covers calls made through Claude Code. It says nothing about what the binary does on its
+own with the <code>os</code> or <code>net</code> packages. See <a href="/limits/#what-the-binary-can-reach">what the binary can
+reach</a>.</p>
+<h2 id="transports">Transports</h2>
+<p><code>-transport</code> chooses how the module talks to the binary.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>daemon</code></th>
+<th><code>once</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Process</td>
+<td>One per session, serving HTTP on <code>127.0.0.1</code> with a random bearer token</td>
+<td>A new one for every step</td>
+</tr>
+<tr>
+<td>State in memory</td>
+<td>Kept until the daemon exits</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Mods API calls it needs</td>
+<td><code>$.process.spawn</code>, <code>$.http.fetch</code></td>
+<td><code>$.process.run</code></td>
+</tr>
+<tr>
+<td>Rule for handlers</td>
+<td>Safe for concurrent use</td>
+<td>Deterministic</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>auto</code>, the default, tries the daemon and switches to <code>once</code> for the rest of the session if the
+daemon cannot be started or reached.</p>
+<p>Under <code>once</code>, a handler that makes three calls runs four times from the top. Earlier calls are
+answered from a journal, so Claude Code sees each once, but anything the handler does outside <code>$</code>
+happens again on every run: a file written with <code>os</code>, a request made with <code>net/http</code>. The handler
+must make the same calls in the same order each time. Branching on the clock or a random number
+breaks that. Only the method names are compared, so changed arguments go unnoticed.</p>
+<p>Because <code>auto</code> can use either, write handlers that are safe both ways, or choose <code>-transport daemon</code>
+and let the hook fail when the daemon cannot run.</p>
+<p>If the first request for an event gets no HTTP answer, the module starts a new daemon and sends it
+once more. A handler can run twice in that case.</p>
+<h2 id="how-long-the-daemon-lives">How long the daemon lives</h2>
+<p>Claude Code normally stops the daemon with the session. If it is left behind, it exits by itself
+after 30 minutes with no request and no event in progress. The next event starts a new one, and
+whatever the old one held in memory is gone. Change the delay with <code>app.IdleTimeout</code>.</p>
+<h2 id="time-and-size-limits">Time and size limits</h2>
+<p>These are Claude Code's limits, from its
+<a href="https://code.claude.com/docs/en/plugins/mods/reference#limits">reference</a>, applied to how the module
+works. This library's tests do not exercise them.</p>
+<ul>
+<li>A hook has 10 seconds of its own time before Claude Code 2.1.339 and 40 seconds from 2.1.339. Time
+spent in <code>next</code> and in mods API calls does not count.</li>
+<li>Your Go code runs while the module waits on <code>$.http.fetch</code> or <code>$.process.run</code>, which allow 30
+seconds by default. Keep the work between two calls well under that.</li>
+<li>Under the daemon, each message is an HTTP body, limited to 4 MiB. A large event, such as
+<code>session.compact</code> with its messages, or a large <code>FS.Read</code>, can exceed it.</li>
+</ul>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/reference/">&larr; Reference</a></span>
+      <span><a href="/limits/">Limits and stability &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s trademarks.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-mods-go">Source</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

@@ -107,6 +107,16 @@ func TestTallyExample(t *testing.T) {
 	}
 }
 
+// TestHelloExample runs the mod the website's getting-started page builds.
+func TestHelloExample(t *testing.T) {
+	bin := claudeBin(t)
+	plugin := buildPlugin(t, "../examples/hello", "auto")
+	out := claude(t, bin, plugin, "/hello")
+	if !strings.Contains(out, "hello from Go") {
+		t.Fatalf("/hello output = %q", out)
+	}
+}
+
 // TestToolCallRewriteThroughNext raises a real Bash call from a command with
 // $.tool.call, so no model is needed, and has a tool.call hook rewrite it.
 func TestToolCallRewriteThroughNext(t *testing.T) {

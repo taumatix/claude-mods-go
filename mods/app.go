@@ -26,6 +26,8 @@ import (
 	"time"
 )
 
+//go:generate go run github.com/taumatix/taumatix.github.io/sitegen@v0.1.0 -dir ../site
+
 // Handler handles one event. e is the event exactly as Claude Code passed it
 // to the hook. The value it returns is what the hook returns: use c.Next or
 // c.Pass to let Claude Code carry on, or return an answer of your own.

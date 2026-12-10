@@ -30,6 +30,16 @@ jobs:
       - run: go vet ./...
       - run: go test -race -count=1 ./mods ./modgen ./cmd/...
 
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Website is up to date
+        run: go run github.com/taumatix/taumatix.github.io/sitegen@v0.1.0 -dir site -check
+
   e2e:
     runs-on: ubuntu-latest
     steps:

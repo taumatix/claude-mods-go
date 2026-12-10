@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started | claude-mods-go</title>
+  <meta name="description" content="From an empty directory to a /hello command answered by Go.">
+  <link rel="canonical" href="https://claude-mods-go.taumatix.dev/getting-started/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-mods-go: write Claude Code mods in Go">
+  <meta property="og:description" content="Write Claude Code mods in Go. The modgo tool packages a Go program as a mods plugin; the mods package is what the program imports.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-mods-go.taumatix.dev/getting-started/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-mods-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/guides/">Guides</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-mods-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/" aria-current="page">Getting started</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Getting started</h1>
+    <nav class="toc" aria-label="On this page"><a href="#what-you-need">What you need</a><a href="#install-modgo">Install modgo</a><a href="#write-the-mod">Write the mod</a><a href="#build-it">Build it</a><a href="#run-it">Run it</a><a href="#if-hello-does-nothing">If /hello does nothing</a></nav>
+    <h2 id="what-you-need">What you need</h2>
+<ul>
+<li>Go 1.23 or later, with <code>$(go env GOPATH)/bin</code> (or <code>GOBIN</code>) on your <code>PATH</code>.</li>
+<li>Claude Code 2.1.290 or later on your <code>PATH</code>. Check with <code>claude --version</code>. The release the library
+was last tested against is in <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">UPSTREAM.md</a>.</li>
+</ul>
+<h2 id="install-modgo">Install modgo</h2>
+<pre><code class="language-sh">go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.1
+</code></pre>
+<p>Name the version. <code>@latest</code> skips pre-releases and installs <code>v0.1.0</code>, which has fewer events and no
+Windows support.</p>
+<h2 id="write-the-mod">Write the mod</h2>
+<pre><code class="language-sh">mkdir hello &amp;&amp; cd hello
+go mod init hello
+</code></pre>
+<p>Save this as <code>main.go</code>:</p>
+<pre><code class="language-go">// Hello adds a /hello command.
+package main
+
+import &quot;github.com/taumatix/claude-mods-go/mods&quot;
+
+func main() {
+	app := mods.New(&quot;hello&quot;).Uses(mods.CommandRegister)
+
+	app.OnSessionStart(func(c *mods.Ctx, e mods.SessionStartEvent) (any, error) {
+		err := c.Command.Register(mods.CommandSpec{Name: &quot;hello&quot;, Description: &quot;Say hello&quot;})
+		if err != nil {
+			return nil, err
+		}
+		return c.Pass() // next(e)
+	})
+	app.OnCommand(&quot;hello&quot;, func(c *mods.Ctx, e mods.CommandRunEvent) (any, error) {
+		return mods.Text(&quot;hello from Go&quot;), nil
+	})
+	app.Run()
+}
+</code></pre>
+<p>Then add the library:</p>
+<pre><code class="language-sh">go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.1
+</code></pre>
+<p>The name given to <code>mods.New</code> becomes the plugin name. <code>Uses</code> lists every mods API method the
+handlers call; <code>c.Command.Register</code> is <code>command.register</code>.</p>
+<h2 id="build-it">Build it</h2>
+<pre><code class="language-sh">modgo build -o plugin .
+</code></pre>
+<pre><code class="language-text">modgo: wrote plugin hello to plugin
+</code></pre>
+<p>On an Apple silicon Mac the plugin holds these four files. The directory under <code>bin/</code> is named for
+the platform you built for.</p>
+<pre><code class="language-text">plugin/.claude-plugin/plugin.json
+plugin/bin/darwin-arm64/hello
+plugin/hooks/hooks.json
+plugin/hooks/register.js
+</code></pre>
+<p><code>modgo validate plugin</code> runs <code>claude plugin validate</code>. Among its output:</p>
+<pre><code class="language-text">❯ ./register.js hooks: session.start, command.run{command=hello}
+❯ ./register.js gating hook without .catch: command.run{command=hello}
+❯ ./register.js calls: $.command.register, $.http.fetch, $.process.run, $.process.spawn
+✔ Validation passed
+</code></pre>
+<p><code>$.http.fetch</code> and the two <code>$.process</code> calls are how the generated module reaches your binary. The
+<code>gating hook without .catch</code> line means that <a href="/limits/#a-hook-that-fails-is-skipped">a hook that fails is
+skipped</a>. The command also lists what Anthropic's plugin
+directory would want before a submission, such as a README and a license.</p>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-sh">claude --plugin-dir plugin
+</code></pre>
+<p>Type <code>/hello</code>. You can also run it without opening a session:</p>
+<pre><code class="language-sh">claude -p &quot;/hello&quot; --plugin-dir plugin
+</code></pre>
+<pre><code class="language-text">hello: hello from Go
+</code></pre>
+<h2 id="if-hello-does-nothing">If /hello does nothing</h2>
+<ul>
+<li>Claude Code prints <code>hooks module did not load:</code> with the reason. Without the module there is no
+<code>/hello</code> command, so <code>claude -p &quot;/hello&quot;</code> sends the text to the model as an ordinary prompt.</li>
+<li>Write a debug log with <code>claude --debug-file ./mod.log --plugin-dir plugin</code>. It records each module
+loaded or refused and each hook that failed.</li>
+<li>Your organization can turn mods off. Anthropic's
+<a href="https://code.claude.com/docs/en/plugins/mods/troubleshoot">troubleshooting page</a> lists the
+messages.</li>
+</ul>
+<p>Next, the <a href="/guides/">guides</a> cover guarding tool calls and keeping state.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span></span>
+      <span><a href="/guides/">Guides &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s trademarks.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-mods-go">Source</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>
