@@ -2,6 +2,8 @@
 
 Write [Claude Code mods](https://claude.dev/mods/) in Go.
 
+Documentation: https://claude-mods-go.taumatix.dev
+
 A mod's hooks module is JavaScript with no Node APIs, so Go cannot be loaded directly. This library
 splits the work: you write handlers in Go against package `mods`; `modgo build` compiles them and
 generates a small JavaScript shim that forwards each event to your binary and carries out the

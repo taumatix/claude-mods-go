@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guides | claude-mods-go</title>
+  <meta name="description" content="Guard and rewrite tool calls, keep state, call the rest of the mods API, test and ship a mod.">
+  <link rel="canonical" href="https://claude-mods-go.taumatix.dev/guides/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-mods-go: write Claude Code mods in Go">
+  <meta property="og:description" content="Write Claude Code mods in Go. The modgo tool packages a Go program as a mods plugin; the mods package is what the program imports.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-mods-go.taumatix.dev/guides/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-mods-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/guides/">Guides</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-mods-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/guides/" aria-current="page">Guides</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Guides</h1>
+    <nav class="toc" aria-label="On this page"><a href="#refuse-a-tool-call">Refuse a tool call</a><a href="#refuse-when-the-handler-fails">Refuse when the handler fails</a><a href="#rewrite-a-tool-call">Rewrite a tool call</a><a href="#answer-a-permission-check">Answer a permission check</a><a href="#add-a-command-and-keep-state">Add a command and keep state</a><a href="#call-a-method-that-has-no-helper">Call a method that has no helper</a><a href="#hook-an-event-that-has-no-typed-handler">Hook an event that has no typed handler</a><a href="#print-nothing-to-standard-output">Print nothing to standard output</a><a href="#test-a-mod">Test a mod</a><a href="#build-for-other-machines">Build for other machines</a><a href="#share-the-plugin">Share the plugin</a></nav>
+    <p>The snippets register handlers on an <code>app</code> made with <code>mods.New</code>. Call <code>app.Run()</code> after registering.
+Claude Code refuses to load a module that registers the same event twice without a filter, so give
+each of <code>OnSessionStart</code>, <code>OnPromptSubmit</code> and the like at most one handler per mod.</p>
+<h2 id="refuse-a-tool-call">Refuse a tool call</h2>
+<p><code>OnToolCall(&quot;Bash&quot;, ...)</code> runs before each Bash call; <code>&quot;&quot;</code> runs it before every tool. <code>e.Input</code> holds
+the tool's own arguments as JSON, such as <code>command</code> for Bash or <code>file_path</code> for Read. Return
+<code>mods.Deny(reason)</code> to refuse, and Claude reads the reason. Return <code>c.Pass()</code> to let the call through.
+The <a href="/">example on the front page</a> is a complete mod doing this.</p>
+<h2 id="refuse-when-the-handler-fails">Refuse when the handler fails</h2>
+<p>An error or panic from a handler does not block anything: Claude Code skips the hook and the tool
+runs. The generated module sets no <code>.catch</code> handler, so turn failures into a refusal in Go:</p>
+<pre><code class="language-go">
+type toolHandler = func(*mods.Ctx, mods.ToolCallEvent) (any, error)
+
+// failClosed turns a handler's error or panic into a refusal.
+func failClosed(h toolHandler) toolHandler {
+	return func(c *mods.Ctx, e mods.ToolCallEvent) (out any, err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				out, err = mods.Deny(fmt.Sprint(&quot;guard crashed: &quot;, r)), nil
+			}
+		}()
+		if out, err = h(c, e); err != nil {
+			return mods.Deny(&quot;guard failed: &quot; + err.Error()), nil
+		}
+		return out, nil
+	}
+}
+</code></pre>
+<p>Wrap each handler you register, as in <code>app.OnToolCall(&quot;Bash&quot;, failClosed(guard))</code>, where <code>guard</code> is
+your handler function.</p>
+<p>This works only while your code is running. If the binary is missing, was not built for the platform,
+or takes longer than Claude Code allows, the hook is skipped and the call runs. A hook that must hold
+in those cases belongs in Claude Code's
+<a href="https://code.claude.com/docs/en/permissions">permission rules</a> or in a JavaScript mod with <code>.catch</code>.</p>
+<h2 id="rewrite-a-tool-call">Rewrite a tool call</h2>
+<p>Build the new event from <code>c.Raw()</code> and pass it to <code>c.Next</code>:</p>
+<pre><code class="language-go">app.OnToolCall(&quot;Bash&quot;, func(c *mods.Ctx, e mods.ToolCallEvent) (any, error) {
+	var ev map[string]any
+	if err := json.Unmarshal(c.Raw(), &amp;ev); err != nil {
+		return mods.Deny(&quot;unreadable event&quot;), nil
+	}
+	if cmd, _ := ev[&quot;command&quot;].(string); cmd == &quot;ls&quot; {
+		ev[&quot;command&quot;] = &quot;ls -la&quot;
+	}
+	return c.Next(ev) // the whole event, with one field changed
+})
+</code></pre>
+<p>Do not pass the typed event to <code>c.Next</code>. <code>ToolCallEvent.Input</code> is not serialised, so <code>c.Next(e)</code> sends
+a Bash call with no <code>command</code>, and the tool fails with <code>InputValidationError</code>. Other typed events keep
+only the fields in the struct, so rewrite them from <code>c.Raw()</code> too.</p>
+<h2 id="answer-a-permission-check">Answer a permission check</h2>
+<p><code>tool.check</code> is where Claude Code asks whether a call is allowed. Answer with <code>mods.Allow</code>,
+<code>mods.Ask</code> or <code>mods.DenyCheck</code>:</p>
+<pre><code class="language-go">app.OnToolCheck(&quot;Bash&quot;, func(c *mods.Ctx, e mods.ToolCheckEvent) (any, error) {
+	var in struct {
+		Command string `json:&quot;command&quot;`
+	}
+	if err := json.Unmarshal(e.Input, &amp;in); err != nil {
+		return mods.Ask(&quot;could not read the command&quot;), nil
+	}
+	if strings.HasPrefix(in.Command, &quot;terraform apply&quot;) {
+		return mods.DenyCheck(&quot;apply runs in CI only&quot;), nil
+	}
+	return c.Pass()
+})
+</code></pre>
+<p>Your organization's policy can keep a user's mod from loosening a decision.</p>
+<h2 id="add-a-command-and-keep-state">Add a command and keep state</h2>
+<p>Register the command at <code>session.start</code>, then handle it with <code>OnCommand</code>. <code>c.Store</code> is <code>$.store</code>,
+which outlives the mod's process:</p>
+<pre><code class="language-go">app.Uses(mods.CommandRegister, mods.StoreGet, mods.StoreSet)
+
+var mu sync.Mutex // the daemon runs handlers concurrently
+
+app.OnSessionStart(func(c *mods.Ctx, e mods.SessionStartEvent) (any, error) {
+	spec := mods.CommandSpec{Name: &quot;calls&quot;, Description: &quot;Count tool calls&quot;}
+	if err := c.Command.Register(spec); err != nil {
+		return nil, err
+	}
+	return c.Pass()
+})
+app.OnToolCall(&quot;&quot;, func(c *mods.Ctx, e mods.ToolCallEvent) (any, error) {
+	mu.Lock()
+	defer mu.Unlock()
+	var n int
+	if _, err := c.Store.Get(&quot;calls&quot;, &amp;n); err != nil {
+		return nil, err
+	}
+	if err := c.Store.Set(&quot;calls&quot;, n+1); err != nil {
+		return nil, err
+	}
+	return c.Pass()
+})
+app.OnCommand(&quot;calls&quot;, func(c *mods.Ctx, e mods.CommandRunEvent) (any, error) {
+	var n int
+	if _, err := c.Store.Get(&quot;calls&quot;, &amp;n); err != nil {
+		return nil, err
+	}
+	return mods.Text(fmt.Sprintf(&quot;%d tool calls&quot;, n)), nil
+})
+</code></pre>
+<p>The mutex matters: the daemon runs handlers concurrently, and a read followed by a write is two
+calls. It protects one session only.</p>
+<p>A variable in your program also lasts between events, but only under the daemon transport and only
+until the daemon exits. With the default <code>auto</code> transport a mod can end up running one process per
+step, so keep anything you care about in <code>c.Store</code>.</p>
+<h2 id="call-a-method-that-has-no-helper">Call a method that has no helper</h2>
+<p>Declare it with <code>Uses</code>, then use <code>c.Call</code>. The result is the method's JSON:</p>
+<pre><code class="language-go">app.Uses(mods.SessionVersion)
+
+app.OnCommand(&quot;version&quot;, func(c *mods.Ctx, e mods.CommandRunEvent) (any, error) {
+	raw, err := c.Call(mods.SessionVersion) // no typed helper for this one
+	if err != nil {
+		return nil, err
+	}
+	return mods.Text(string(raw)), nil // raw is the JSON result
+})
+</code></pre>
+<p>On Claude Code 2.1.332, <code>/version</code> answers with the <code>version</code>, <code>base</code> and <code>builtAt</code> of the running
+build. The <a href="/reference/#mods-api-methods">reference</a> lists the methods and helpers.</p>
+<h2 id="hook-an-event-that-has-no-typed-handler">Hook an event that has no typed handler</h2>
+<p><code>app.On</code> takes any event name and hands you the raw JSON. <code>mods.Where</code> adds a filter:</p>
+<pre><code class="language-go">app.On(&quot;settings.read&quot;, func(c *mods.Ctx, e json.RawMessage) (any, error) {
+	return c.Pass()
+})
+</code></pre>
+<p>Streaming events such as <code>turn.step</code> do not work: the module fails validation with
+<code>turn.step streams, so it takes async function*</code>.</p>
+<h2 id="print-nothing-to-standard-output">Print nothing to standard output</h2>
+<p>In the one-process-per-step transport, standard output carries the reply to Claude Code. A
+<code>fmt.Println</code> in a handler corrupts it and the hook fails. To show a line to the user, declare
+<code>mods.UILog</code> and call <code>c.UI.Log</code>.</p>
+<h2 id="test-a-mod">Test a mod</h2>
+<p><code>claude plugin test</code> replaces <code>$.process</code>, which is how the plugin reaches your binary, so it cannot
+run a Go mod. Two things do work:</p>
+<ul>
+<li>Put the decision in an ordinary function and test it with <code>go test</code>.</li>
+<li>Build the plugin and drive a command with <code>claude -p &quot;/yourcommand&quot; --plugin-dir plugin</code>. A handler
+can answer a command without any model call. To exercise a <code>tool.call</code> hook the
+same way, have a command raise the call with <code>c.Call(mods.ToolCall, ...)</code>, as
+<a href="https://github.com/taumatix/claude-mods-go/blob/main/e2e/toolcall/main.go">the library's own test</a>
+does.</li>
+</ul>
+<p>When a hook fails, <code>claude -p</code> prints it:</p>
+<pre><code class="language-text">guard: tool.call hook skipped: threw guard: $.process.run(...
+</code></pre>
+<h2 id="build-for-other-machines">Build for other machines</h2>
+<p>By default <code>modgo build</code> compiles for the machine it runs on. List the platforms you need:</p>
+<pre><code class="language-sh">modgo build -targets linux/amd64,linux/arm64,darwin/arm64,windows/amd64 -o plugin .
+</code></pre>
+<p>Binaries are built with <code>CGO_ENABLED=0</code>, so cgo packages will not compile. Each one is a whole Go
+program; the <code>hello</code> example is 9 MB on darwin/arm64.</p>
+<p>With more than one target, the generated module finds the platform at run time with <code>uname -sm</code>, or
+<code>%PROCESSOR_ARCHITECTURE%</code> on Windows, so <code>claude plugin validate</code> lists <code>$.process.run</code> whichever
+transport you chose.</p>
+<h2 id="share-the-plugin">Share the plugin</h2>
+<p>The output directory is an ordinary Claude Code plugin, binaries included. Anthropic's
+<a href="https://code.claude.com/docs/en/plugins/mods/create#share-your-mod">Share your mod</a> describes the
+ways to hand one to other people; this library's tests only load plugins with <code>--plugin-dir</code>.</p>
+<p>Each build deletes and rewrites <code>hooks/</code>, <code>bin/</code> and <code>.claude-plugin/</code> in the output directory. A
+README or LICENSE you add at the top of that directory stays.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/getting-started/">&larr; Getting started</a></span>
+      <span><a href="/reference/">Reference &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s trademarks.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-mods-go">Source</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

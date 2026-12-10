@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limits and stability | claude-mods-go</title>
+  <meta name="description" content="What fails open, what the binary can reach, what is not bridged and what has been tested.">
+  <link rel="canonical" href="https://claude-mods-go.taumatix.dev/limits/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-mods-go: write Claude Code mods in Go">
+  <meta property="og:description" content="Write Claude Code mods in Go. The modgo tool packages a Go program as a mods plugin; the mods package is what the program imports.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-mods-go.taumatix.dev/limits/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-mods-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/guides/">Guides</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-mods-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/" aria-current="page">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Limits and stability</h1>
+    <nav class="toc" aria-label="On this page"><a href="#a-hook-that-fails-is-skipped">A hook that fails is skipped</a><a href="#what-the-binary-can-reach">What the binary can reach</a><a href="#not-supported">Not supported</a><a href="#what-has-been-tested">What has been tested</a><a href="#versions">Versions</a></nav>
+    <h2 id="a-hook-that-fails-is-skipped">A hook that fails is skipped</h2>
+<p>Claude Code treats a failing hook as absent, and the generated module attaches no <code>.catch</code> handler.
+So when a <code>tool.call</code> or <code>tool.check</code> hook fails before calling <code>next</code>, the decision is the one
+Claude Code would have made without the mod. With Claude Code 2.1.332, a handler that returned an
+error, a handler that panicked and a plugin with its binary removed all let the command run.</p>
+<p><a href="/guides/#refuse-when-the-handler-fails">A wrapper in Go</a> covers errors and panics. It cannot cover a
+binary that does not run. Do not rely on a Go mod as the only thing between Claude and an action you
+must prevent.</p>
+<h2 id="what-the-binary-can-reach">What the binary can reach</h2>
+<p>Your program is a native process running as you. It can read files, open connections and start
+programs without going through Claude Code, and none of that shows in <code>claude plugin validate</code>.
+Policies that act on mods API calls do not see it either. Claude Code mods
+<a href="https://code.claude.com/docs/en/plugins/mods/admin">are not sandboxed</a> in any language, and here the
+code is compiled, so a reviewer needs the Go source and a build they trust.</p>
+<h2 id="not-supported">Not supported</h2>
+<ul>
+<li>Methods that take a function: <code>$.clock.after</code>, <code>$.clock.every</code>, <code>$.state</code>.</li>
+<li><code>$.env</code>.</li>
+<li>Drawing with element trees: <code>$.ui.open</code>, <code>$.ui.resolve</code>, <code>$.ui.blit</code>.</li>
+<li>Streaming events such as <code>turn.step</code>.</li>
+<li><code>claude plugin test</code>.</li>
+</ul>
+<h2 id="what-has-been-tested">What has been tested</h2>
+<p>The repository's end-to-end tests load built plugins into a real <code>claude -p</code> run with
+<code>--plugin-dir</code>. They cover the three transports, <code>session.start</code>, <code>command.run</code>, a <code>tool.call</code>
+rewrite, a failed <code>$</code> call and a daemon that dies mid-session. CI runs them on Linux and Windows, not
+on macOS.</p>
+<p><code>tool.check</code>, <code>Deny</code> and the other typed events have unit tests only, as do most mods API methods and
+helpers. Installing a mod from a marketplace is not tested.</p>
+<h2 id="versions">Versions</h2>
+<p>The newest release is <code>v0.2.0-beta.1</code>. The API may still change before <code>v0.2.0</code>, and the
+<a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">changelog</a> will say how. Pin the
+version in <code>go install</code> and <code>go get</code>, because <code>@latest</code> picks <code>v0.1.0</code>. Rebuild your plugin after
+upgrading either one, and keep <code>modgo</code> and the <code>mods</code> package at the same version.</p>
+<p>Claude Code's mods API has no version number of its own and changes between releases. The Claude
+Code release each pin was tested with is in
+<a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">UPSTREAM.md</a>. What is planned next
+is in the <a href="https://github.com/taumatix/claude-mods-go/blob/main/ROADMAP.md">roadmap</a>.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/how-it-works/">&larr; How it works</a></span>
+      <span></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s trademarks.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-mods-go">Source</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-mods-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>
