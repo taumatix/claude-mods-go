@@ -9,8 +9,8 @@ splits the work: you write handlers in Go against package `mods`; `modgo build` 
 generates a small JavaScript shim that forwards each event to your binary and carries out the
 `$` calls and `next(e)` your handler asks for.
 
-> **Beta.** `v0.2.0-beta.1` is feature-complete for the first stable release: all documented
-> events are typed, it builds for Linux, macOS and Windows, and the end-to-end tests run the
+> **Beta.** `v0.2.0-beta.1` has typed handlers for 18 events (others go through `App.On`, and
+> streaming events such as `turn.step` do not work), it builds for Linux, macOS and Windows, and the end-to-end tests run the
 > daemon, one-shot and auto transports against real Claude Code. The API may still change before
 > `v0.2.0`, with a note in the [changelog](CHANGELOG.md). Pin the version: Go's `@latest` skips
 > pre-releases.
@@ -59,13 +59,14 @@ See [examples/tally](examples/tally) for a mod that keeps state in `$.store`.
 
 ## How it works
 
-- `Uses(...)` declares which `$` methods the mod calls. The shim contains exactly those, so
-  `claude plugin validate` and administrators see the real reach. An undeclared call fails with
-  an error naming it.
+- `Uses(...)` declares which `$` methods the mod calls, and `claude plugin validate` lists them. An
+  undeclared call fails with an error naming it. The list does not limit the Go binary, which runs
+  as an ordinary process with your user's permissions.
 - Handlers return what the hook returns: `c.Pass()` / `c.Next(e)` to continue, or an answer such
   as `mods.Text(...)`, `mods.Deny(...)`. Returning nil continues with `next(e)`.
 - `c.Call(method, args...)` reaches any bridgeable method that lacks a typed helper.
-- Handler failures and failed `$` calls come back as errors; a panic is reported, not fatal.
+- Failed `$` calls come back to the handler as errors. If the handler returns an error or panics,
+  or the binary cannot run, Claude Code skips the hook: a `tool.call` it was guarding goes ahead.
 
 ### Transports
 
@@ -89,7 +90,8 @@ pass `0` to never exit; keep state that must survive in `$.store`.
 
 - Not bridged: callback methods (`$.clock.every`, `$.state`), `$.env`, `$.ui.open/resolve/blit`.
 - Windows works: `modgo build -targets windows/amd64` writes `bin/windows-amd64/<name>.exe`, and the shim detects Windows from the plugin's path and picks the binary by `%PROCESSOR_ARCHITECTURE%`. CI runs the end-to-end suite on `windows-latest`.
-- Hooks have a 10 s budget of their own execution; awaits on bridged calls do not count.
+- Claude Code gives a hook 40 s of its own execution (10 s before 2.1.339); awaits on bridged calls
+  do not count.
 
 ## Testing
 
