@@ -79,15 +79,37 @@ func renderShim(m mods.Manifest, t Transport, targets []Target) string {
 
 	w("export function register(on, options) {\n")
 	for i, h := range m.Hooks {
-		fn := strings.NewReplacer("/*REG*/", fmt.Sprint(i), "/*EVENT*/", js(h.Event)).Replace(body)
+		fn := strings.NewReplacer("/*REG*/", fmt.Sprint(i), "/*EVENT*/", js(h.Event),
+			"/*CLOSED*/", pick(h.Closed, ", closed: true")).Replace(body)
 		if len(h.Match) > 0 {
-			w("  on(%s, %s, async ($, e, next) => {\n%s  })\n", js(h.Event), js(h.Match), fn)
+			w("  on(%s, %s, async ($, e, next) => {\n%s  })", js(h.Event), js(h.Match), fn)
 		} else {
-			w("  on(%s, async ($, e, next) => {\n%s  })\n", js(h.Event), fn)
+			w("  on(%s, async ($, e, next) => {\n%s  })", js(h.Event), fn)
 		}
+		if h.Closed {
+			w("%s", catchSrc(h.Event))
+		}
+		w("\n")
 	}
 	w("}\n")
 	return b.String()
+}
+
+// catchSrc is the handler Claude Code runs when a hook throws or times out. It
+// answers without the Go program, which may be what failed.
+func catchSrc(event string) string {
+	reason := fmt.Sprintf("MOD + ': refused, the ' + %s + ' hook failed (' + ((next.error && next.error.kind) || 'error') + ')'", js(event))
+	var answer string
+	switch event {
+	case "tool.check":
+		answer = "return { decision: 'deny', reason: " + reason + " }"
+	case "prompt.submit":
+		// A prompt already passed on cannot be dropped.
+		answer = "return next.called ? next(e) : { drop: " + reason + " }"
+	default:
+		answer = "return { deny: " + reason + " }"
+	}
+	return ".catch(async ($, e, next) => {\n    " + answer + "\n  })"
 }
 
 func pick(ok bool, s string) string {
@@ -164,7 +186,7 @@ const handlerSrc = `/*BINARY*/    const bridge = async (method, a) => {
 /*CASES*/        default: throw new Error(MOD + ': ' + method + ' is not bridged by this mod')
       }
     }
-/*DAEMON*//*ONCE*//*OPEN*/    const run = await open({ reg: /*REG*/, event: /*EVENT*/, e })
+/*DAEMON*//*ONCE*//*OPEN*/    const run = await open({ reg: /*REG*/, event: /*EVENT*/, e/*CLOSED*/ })
     let step = run.first
     let passed = false
     let last

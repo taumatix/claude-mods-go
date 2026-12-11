@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.2.0-beta.2] - 2026-12-11
+
+- **Security: a guard can now refuse when it fails.** Claude Code skips a hook that errors, panics or
+  cannot start, so the tool call it was guarding ran. `App.FailClosed()` makes the mod's `tool.call`,
+  `tool.check` and `prompt.submit` hooks refuse instead. It is off by default: add it to any mod that
+  guards, and rebuild the plugin with the `modgo` of the same version.
+- The `guard` example uses it.
+
 ## [0.2.0-beta.1] - 2026-11-27
 
 First beta. The API may still change before 0.2.0.

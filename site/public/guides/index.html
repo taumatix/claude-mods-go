@@ -27,7 +27,7 @@
       <a href="/getting-started/">Getting started</a>
       <a href="/guides/">Guides</a>
       <a href="/reference/">Reference</a>
-      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.2/mods">Go reference</a>
       <a href="https://taumatix.dev/">taumatix.dev</a>
     </nav>
     <div class="header-actions">
@@ -53,13 +53,13 @@
         <li><a href="/reference/">Reference</a></li>
         <li><a href="/how-it-works/">How it works</a></li>
         <li><a href="/limits/">Limits and stability</a></li>
-        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.2/mods">Go reference</a></li>
         </ul>
     </details>
   </aside>
   <article class="content">
     <h1>Guides</h1>
-    <nav class="toc" aria-label="On this page"><a href="#refuse-a-tool-call">Refuse a tool call</a><a href="#refuse-when-the-handler-fails">Refuse when the handler fails</a><a href="#rewrite-a-tool-call">Rewrite a tool call</a><a href="#answer-a-permission-check">Answer a permission check</a><a href="#add-a-command-and-keep-state">Add a command and keep state</a><a href="#call-a-method-that-has-no-helper">Call a method that has no helper</a><a href="#hook-an-event-that-has-no-typed-handler">Hook an event that has no typed handler</a><a href="#print-nothing-to-standard-output">Print nothing to standard output</a><a href="#test-a-mod">Test a mod</a><a href="#build-for-other-machines">Build for other machines</a><a href="#share-the-plugin">Share the plugin</a></nav>
+    <nav class="toc" aria-label="On this page"><a href="#refuse-a-tool-call">Refuse a tool call</a><a href="#refuse-when-the-hook-fails">Refuse when the hook fails</a><a href="#rewrite-a-tool-call">Rewrite a tool call</a><a href="#answer-a-permission-check">Answer a permission check</a><a href="#add-a-command-and-keep-state">Add a command and keep state</a><a href="#call-a-method-that-has-no-helper">Call a method that has no helper</a><a href="#hook-an-event-that-has-no-typed-handler">Hook an event that has no typed handler</a><a href="#print-nothing-to-standard-output">Print nothing to standard output</a><a href="#test-a-mod">Test a mod</a><a href="#build-for-other-machines">Build for other machines</a><a href="#share-the-plugin">Share the plugin</a></nav>
     <p>The snippets register handlers on an <code>app</code> made with <code>mods.New</code>. Call <code>app.Run()</code> after registering.
 Claude Code refuses to load a module that registers the same event twice without a filter, so give
 each of <code>OnSessionStart</code>, <code>OnPromptSubmit</code> and the like at most one handler per mod.</p>
@@ -68,33 +68,18 @@ each of <code>OnSessionStart</code>, <code>OnPromptSubmit</code> and the like at
 the tool's own arguments as JSON, such as <code>command</code> for Bash or <code>file_path</code> for Read. Return
 <code>mods.Deny(reason)</code> to refuse, and Claude reads the reason. Return <code>c.Pass()</code> to let the call through.
 The <a href="/">example on the front page</a> is a complete mod doing this.</p>
-<h2 id="refuse-when-the-handler-fails">Refuse when the handler fails</h2>
-<p>An error or panic from a handler does not block anything: Claude Code skips the hook and the tool
-runs. The generated module sets no <code>.catch</code> handler, so turn failures into a refusal in Go:</p>
-<pre><code class="language-go">
-type toolHandler = func(*mods.Ctx, mods.ToolCallEvent) (any, error)
-
-// failClosed turns a handler's error or panic into a refusal.
-func failClosed(h toolHandler) toolHandler {
-	return func(c *mods.Ctx, e mods.ToolCallEvent) (out any, err error) {
-		defer func() {
-			if r := recover(); r != nil {
-				out, err = mods.Deny(fmt.Sprint(&quot;guard crashed: &quot;, r)), nil
-			}
-		}()
-		if out, err = h(c, e); err != nil {
-			return mods.Deny(&quot;guard failed: &quot; + err.Error()), nil
-		}
-		return out, nil
-	}
-}
+<h2 id="refuse-when-the-hook-fails">Refuse when the hook fails</h2>
+<p>By default an error or panic from a handler, or a binary that cannot run, does not block anything:
+Claude Code skips the hook and the tool runs. A mod that guards should say so:</p>
+<pre><code class="language-go">app := mods.New(&quot;guard&quot;).FailClosed()
 </code></pre>
-<p>Wrap each handler you register, as in <code>app.OnToolCall(&quot;Bash&quot;, failClosed(guard))</code>, where <code>guard</code> is
-your handler function.</p>
-<p>This works only while your code is running. If the binary is missing, was not built for the platform,
-or takes longer than Claude Code allows, the hook is skipped and the call runs. A hook that must hold
-in those cases belongs in Claude Code's
-<a href="https://code.claude.com/docs/en/permissions">permission rules</a> or in a JavaScript mod with <code>.catch</code>.</p>
+<p>Its <code>tool.call</code> and <code>tool.check</code> hooks then refuse when they fail, and its <code>prompt.submit</code> hooks drop
+the prompt. If the tool had already run, Claude does not get the result.</p>
+<p>Build with the <code>modgo</code> of the same version as the library. A plugin built by an older one refuses
+every call it guards and says why.</p>
+<p>This needs Claude Code to load the plugin. A handler that hangs holds the call. Rules that must hold
+without the mod belong in Claude Code's
+<a href="https://code.claude.com/docs/en/permissions">permission rules</a>.</p>
 <h2 id="rewrite-a-tool-call">Rewrite a tool call</h2>
 <p>Build the new event from <code>c.Raw()</code> and pass it to <code>c.Next</code>:</p>
 <pre><code class="language-go">app.OnToolCall(&quot;Bash&quot;, func(c *mods.Ctx, e mods.ToolCallEvent) (any, error) {

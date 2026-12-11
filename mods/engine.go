@@ -5,6 +5,19 @@ import (
 	"fmt"
 )
 
+// refusal is the answer that refuses a guard event.
+func refusal(event, reason string) json.RawMessage {
+	v := map[string]string{"deny": reason}
+	switch event {
+	case "tool.check":
+		v = map[string]string{"decision": "deny", "reason": reason}
+	case "prompt.submit":
+		v = map[string]string{"drop": reason}
+	}
+	b, _ := json.Marshal(v) // a map of strings cannot fail to encode
+	return b
+}
+
 // execute runs the handler for one event and returns its final Step.
 func (a *App) execute(drv driver, run string, st Start) (final Step) {
 	fail := func(format string, args ...any) Step {
@@ -16,6 +29,12 @@ func (a *App) execute(drv driver, run string, st Start) (final Step) {
 	reg := a.regs[st.Reg]
 	if reg.hook.Event != st.Event {
 		return fail("mods: hook %d handles %q, not %q: the shim and the binary are from different builds", st.Reg, reg.hook.Event, st.Event)
+	}
+	// A modgo older than FailClosed drops Hook.Closed, and the hook would fail
+	// open without anyone noticing. Refuse every call it guards instead.
+	if a.failClosed && guardEvents[st.Event] && !st.Closed {
+		return Step{Run: run, Op: OpDone, Value: refusal(st.Event,
+			a.name+": refused, this plugin was built by a modgo without FailClosed support; rebuild it with the modgo of the same version")}
 	}
 	defer func() {
 		if r := recover(); r != nil {

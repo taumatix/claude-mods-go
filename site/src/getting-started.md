@@ -7,7 +7,7 @@
 ## Install modgo
 
 ```sh
-go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.1
+go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.2
 ```
 
 Name the version. `@latest` skips pre-releases and installs `v0.1.0`, which has fewer events and no
@@ -28,7 +28,7 @@ Save this as `main.go`:
 Then add the library:
 
 ```sh
-go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.1
+go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.2
 ```
 
 The name given to `mods.New` becomes the plugin name. `Uses` lists every mods API method the
@@ -65,7 +65,7 @@ plugin/hooks/register.js
 
 `$.http.fetch` and the two `$.process` calls are how the generated module reaches your binary. The
 `gating hook without .catch` line means that [a hook that fails is
-skipped](/limits/#a-hook-that-fails-is-skipped). The command also lists what Anthropic's plugin
+skipped](/limits/#a-hook-that-fails-is-skipped-unless-you-ask-otherwise). The command also lists what Anthropic's plugin
 directory would want before a submission, such as a README and a license.
 
 ## Run it

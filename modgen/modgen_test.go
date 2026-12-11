@@ -47,6 +47,27 @@ func TestShimBridgesOnlyDeclaredMethods(t *testing.T) {
 	}
 }
 
+func TestShimCatchesOnlyClosedHooks(t *testing.T) {
+	m := mods.Manifest{Name: "g", Hooks: []mods.Hook{
+		{Event: "session.start"},
+		{Event: "tool.call", Match: map[string]string{"tool": "Bash"}, Closed: true},
+		{Event: "tool.check", Closed: true},
+		{Event: "prompt.submit", Closed: true},
+	}}
+	js := renderShim(m, Auto, []Target{{OS: "linux", Arch: "amd64"}})
+	if n := strings.Count(js, ".catch(async ($, e, next)"); n != 3 {
+		t.Errorf("%d .catch handlers, want 3", n)
+	}
+	if n := strings.Count(js, "e, closed: true"); n != 3 {
+		t.Errorf("%d hooks tell the program they are closed, want 3", n)
+	}
+	for _, want := range []string{"return { deny: ", "return { decision: 'deny', reason: ", "return next.called ? next(e) : { drop: "} {
+		if !strings.Contains(js, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
 func TestShimNeverPassesDollar(t *testing.T) {
 	_, js := gen(t, Auto, Target{OS: "linux", Arch: "amd64"}, Target{OS: "darwin", Arch: "arm64"})
 	if bad := regexp.MustCompile(`[(,=]\s*\$\s*[,)]`).FindString(strings.ReplaceAll(js, "async ($, e, next)", "")); bad != "" {

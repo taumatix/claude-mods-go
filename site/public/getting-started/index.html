@@ -27,7 +27,7 @@
       <a href="/getting-started/">Getting started</a>
       <a href="/guides/">Guides</a>
       <a href="/reference/">Reference</a>
-      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.2/mods">Go reference</a>
       <a href="https://taumatix.dev/">taumatix.dev</a>
     </nav>
     <div class="header-actions">
@@ -53,7 +53,7 @@
         <li><a href="/reference/">Reference</a></li>
         <li><a href="/how-it-works/">How it works</a></li>
         <li><a href="/limits/">Limits and stability</a></li>
-        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.2/mods">Go reference</a></li>
         </ul>
     </details>
   </aside>
@@ -67,7 +67,7 @@
 was last tested against is in <a href="https://github.com/taumatix/claude-mods-go/blob/main/UPSTREAM.md">UPSTREAM.md</a>.</li>
 </ul>
 <h2 id="install-modgo">Install modgo</h2>
-<pre><code class="language-sh">go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.1
+<pre><code class="language-sh">go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.2
 </code></pre>
 <p>Name the version. <code>@latest</code> skips pre-releases and installs <code>v0.1.0</code>, which has fewer events and no
 Windows support.</p>
@@ -98,7 +98,7 @@ func main() {
 }
 </code></pre>
 <p>Then add the library:</p>
-<pre><code class="language-sh">go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.1
+<pre><code class="language-sh">go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.2
 </code></pre>
 <p>The name given to <code>mods.New</code> becomes the plugin name. <code>Uses</code> lists every mods API method the
 handlers call; <code>c.Command.Register</code> is <code>command.register</code>.</p>
@@ -121,7 +121,7 @@ plugin/hooks/register.js
 ✔ Validation passed
 </code></pre>
 <p><code>$.http.fetch</code> and the two <code>$.process</code> calls are how the generated module reaches your binary. The
-<code>gating hook without .catch</code> line means that <a href="/limits/#a-hook-that-fails-is-skipped">a hook that fails is
+<code>gating hook without .catch</code> line means that <a href="/limits/#a-hook-that-fails-is-skipped-unless-you-ask-otherwise">a hook that fails is
 skipped</a>. The command also lists what Anthropic's plugin
 directory would want before a submission, such as a README and a license.</p>
 <h2 id="run-it">Run it</h2>
