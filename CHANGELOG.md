@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fixed: `modgo build` said only `exit status 1` for an invalid mod. It now prints the reason, such as
+  `mods: name registers no hooks`.
 - Fixed: passing a typed event to `Ctx.Next` lost fields. `c.Next(toolCallEvent)` sent a Bash call
   with no `command`, which failed with `InputValidationError`; other typed events lost whatever
   their struct did not name. `ToolCallEvent` now marshals its arguments flat, as Claude Code sends

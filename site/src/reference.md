@@ -117,7 +117,7 @@ A failed call, or a failed `next(e)`, returns a `*mods.HostError` with the `Meth
 
 | Message | Cause and fix |
 |---|---|
-| `modgo: reading the manifest: exit status 1` | The program could not describe itself, and modgo drops the reason. Run `go run . manifest` to see it. |
+| `modgo: reading the manifest: exit status 1` | The program could not describe itself. v0.2.0-beta.2 and earlier drop the reason: run `go run . manifest` to see it. |
 | `mods: x registers no hooks` | Register at least one handler. |
 | `mods: "ui.open" cannot be bridged` | `Uses` names a method that is not in the table above. |
 | `mods: store.get is not declared; add it with App.Uses` | Add the method to `Uses` and rebuild. |
