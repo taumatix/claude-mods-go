@@ -7,6 +7,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -67,6 +68,13 @@ func build(argv []string) error {
 	}
 	raw, err := exec.Command(host, "manifest").Output()
 	if err != nil {
+		// The program says why on stderr, which Output keeps in the ExitError.
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			if reason := strings.TrimSpace(string(exit.Stderr)); reason != "" {
+				return fmt.Errorf("reading the manifest: %s", reason)
+			}
+		}
 		return fmt.Errorf("reading the manifest: %w", err)
 	}
 	var m mods.Manifest
