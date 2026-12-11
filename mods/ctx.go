@@ -3,6 +3,8 @@ package mods
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
+	"strings"
 	"sync"
 )
 
@@ -78,7 +80,49 @@ func (c *Ctx) Next(e any) (json.RawMessage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("mods: next: %w", err)
 	}
+	if declared := declaredFields(e); declared != nil {
+		b = keepUndeclared(c.raw, b, declared)
+	}
 	return c.roundtrip(Step{Op: OpNext, Method: "next", Event: b})
+}
+
+// declaredFields returns the JSON names of a typed event of this package, or nil
+// for any other value. ToolCallEvent is left out: its Input already holds every
+// field it does not name, and one removed from Input must stay removed.
+func declaredFields(e any) map[string]bool {
+	t := reflect.TypeOf(e)
+	if t != nil && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t == nil || t.Kind() != reflect.Struct || t.PkgPath() != reflect.TypeOf(Ctx{}).PkgPath() ||
+		!strings.HasSuffix(t.Name(), "Event") || t == reflect.TypeOf(ToolCallEvent{}) {
+		return nil
+	}
+	names := map[string]bool{}
+	for i := range t.NumField() {
+		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		names[name] = true
+	}
+	return names
+}
+
+// keepUndeclared adds to event the fields of original that the typed event has
+// no field for, which decoding into it had dropped.
+func keepUndeclared(original, event json.RawMessage, declared map[string]bool) json.RawMessage {
+	var from, to map[string]json.RawMessage
+	if json.Unmarshal(original, &from) != nil || json.Unmarshal(event, &to) != nil || to == nil {
+		return event
+	}
+	for k, v := range from {
+		if !declared[k] {
+			to[k] = v
+		}
+	}
+	b, err := json.Marshal(to)
+	if err != nil {
+		return event
+	}
+	return b
 }
 
 // Pass is next(e) with the event unchanged.
