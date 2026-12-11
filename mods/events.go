@@ -6,7 +6,8 @@ import (
 )
 
 // Typed events carry the fields most mods read. Fields Claude Code adds later
-// are ignored; use App.On with the raw JSON (or Ctx.Raw) to see them.
+// are not decoded; use App.On with the raw JSON (or Ctx.Raw) to see them.
+// Passing a typed event to Ctx.Next keeps them.
 
 // SessionStartEvent is the session.start event.
 type SessionStartEvent struct {
@@ -27,6 +28,27 @@ type ToolCallEvent struct {
 	ToolUseID string          `json:"tool_use_id"`
 	AgentID   string          `json:"agentId,omitempty"`
 	Input     json.RawMessage `json:"-"`
+}
+
+// MarshalJSON writes the event the way Claude Code passed it: the tool's
+// arguments beside tool and tool_use_id, not under a key of their own.
+func (e ToolCallEvent) MarshalJSON() ([]byte, error) {
+	out := map[string]any{}
+	if len(e.Input) > 0 {
+		var args map[string]json.RawMessage
+		if err := json.Unmarshal(e.Input, &args); err != nil {
+			return nil, fmt.Errorf("mods: ToolCallEvent.Input is not a JSON object: %w", err)
+		}
+		for k, v := range args {
+			out[k] = v
+		}
+	}
+	out["tool"] = e.Tool
+	out["tool_use_id"] = e.ToolUseID
+	if e.AgentID != "" {
+		out["agentId"] = e.AgentID
+	}
+	return json.Marshal(out)
 }
 
 // PromptSubmitEvent is the prompt.submit event.

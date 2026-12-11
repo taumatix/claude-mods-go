@@ -93,9 +93,9 @@ without the mod belong in Claude Code's
 	return c.Next(ev) // the whole event, with one field changed
 })
 </code></pre>
-<p>Do not pass the typed event to <code>c.Next</code>. <code>ToolCallEvent.Input</code> is not serialised, so <code>c.Next(e)</code> sends
-a Bash call with no <code>command</code>, and the tool fails with <code>InputValidationError</code>. Other typed events keep
-only the fields in the struct, so rewrite them from <code>c.Raw()</code> too.</p>
+<p>Up to v0.2.0-beta.2, do not pass the typed event to <code>c.Next</code>: it sends a Bash call with no
+<code>command</code>, which fails with <code>InputValidationError</code>, and other typed events lose the fields their
+struct does not name. The main branch keeps them; that is not yet released.</p>
 <h2 id="answer-a-permission-check">Answer a permission check</h2>
 <p><code>tool.check</code> is where Claude Code asks whether a call is allowed. Answer with <code>mods.Allow</code>,
 <code>mods.Ask</code> or <code>mods.DenyCheck</code>:</p>

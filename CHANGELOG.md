@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Fixed: passing a typed event to `Ctx.Next` lost fields. `c.Next(toolCallEvent)` sent a Bash call
+  with no `command`, which failed with `InputValidationError`; other typed events lost whatever
+  their struct did not name. `ToolCallEvent` now marshals its arguments flat, as Claude Code sends
+  them.
+
 ## [0.2.0-beta.2] - 2026-12-11
 
 - **Security: a guard can now refuse when it fails.** Claude Code skips a hook that errors, panics or

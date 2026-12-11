@@ -34,9 +34,9 @@ Build the new event from `c.Raw()` and pass it to `c.Next`:
 ```go include=mods/site_test.go#rewrite
 ```
 
-Do not pass the typed event to `c.Next`. `ToolCallEvent.Input` is not serialised, so `c.Next(e)` sends
-a Bash call with no `command`, and the tool fails with `InputValidationError`. Other typed events keep
-only the fields in the struct, so rewrite them from `c.Raw()` too.
+Up to v0.2.0-beta.2, do not pass the typed event to `c.Next`: it sends a Bash call with no
+`command`, which fails with `InputValidationError`, and other typed events lose the fields their
+struct does not name. The main branch keeps them; that is not yet released.
 
 ## Answer a permission check
 
