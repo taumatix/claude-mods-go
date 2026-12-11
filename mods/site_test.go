@@ -63,26 +63,12 @@ func rewriteCommand(app *mods.App) {
 	// site:end rewrite
 }
 
-// site:begin failclosed
-
-type toolHandler = func(*mods.Ctx, mods.ToolCallEvent) (any, error)
-
-// failClosed turns a handler's error or panic into a refusal.
-func failClosed(h toolHandler) toolHandler {
-	return func(c *mods.Ctx, e mods.ToolCallEvent) (out any, err error) {
-		defer func() {
-			if r := recover(); r != nil {
-				out, err = mods.Deny(fmt.Sprint("guard crashed: ", r)), nil
-			}
-		}()
-		if out, err = h(c, e); err != nil {
-			return mods.Deny("guard failed: " + err.Error()), nil
-		}
-		return out, nil
-	}
+func failClosed() *mods.App {
+	// site:begin failclosed
+	app := mods.New("guard").FailClosed()
+	// site:end failclosed
+	return app
 }
-
-// site:end failclosed
 
 func checkPermissions(app *mods.App) {
 	// site:begin check
@@ -127,9 +113,7 @@ func TestSiteSnippetsRegister(t *testing.T) {
 	app := mods.New("site")
 	countToolCalls(app)
 	rewriteCommand(app)
-	app.OnToolCall("Write", failClosed(func(c *mods.Ctx, e mods.ToolCallEvent) (any, error) {
-		return c.Pass()
-	}))
+	_ = failClosed()
 	checkPermissions(app)
 	showVersion(app)
 	hookByName(app)

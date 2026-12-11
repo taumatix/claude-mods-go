@@ -46,6 +46,8 @@ type Start struct {
 	Event   string          `json:"event"`
 	E       json.RawMessage `json:"e"`
 	Journal []JournalEntry  `json:"journal,omitempty"`
+	// Closed says the shim refuses by itself if this hook fails.
+	Closed bool `json:"closed,omitempty"`
 }
 
 // JournalEntry records one answered Step for replay by the one-shot transport.
@@ -61,6 +63,8 @@ type JournalEntry struct {
 type Hook struct {
 	Event string            `json:"event"`
 	Match map[string]string `json:"match,omitempty"`
+	// Closed asks the shim to refuse when the hook fails (see App.FailClosed).
+	Closed bool `json:"closed,omitempty"`
 }
 
 // Manifest describes a mod to the generator: what to register and which mods

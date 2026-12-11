@@ -38,7 +38,7 @@ directory, `plugin` unless you name one.
 | `mods.Deny(reason)` | For `tool.call`: a refusal. |
 | `mods.Allow`, `mods.Ask`, `mods.DenyCheck` | For `tool.check`: a decision. |
 | any other JSON-encodable value | That value, as the hook's result. |
-| an error | The hook fails and Claude Code skips it. |
+| an error | The hook fails. Claude Code skips it, or [refuses](/guides/#refuse-when-the-hook-fails) with `FailClosed`. |
 
 ## Events
 

@@ -27,7 +27,7 @@
       <a href="/getting-started/">Getting started</a>
       <a href="/guides/">Guides</a>
       <a href="/reference/">Reference</a>
-      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.2/mods">Go reference</a>
       <a href="https://taumatix.dev/">taumatix.dev</a>
     </nav>
     <div class="header-actions">
@@ -53,21 +53,20 @@
         <li><a href="/reference/">Reference</a></li>
         <li><a href="/how-it-works/">How it works</a></li>
         <li><a href="/limits/" aria-current="page">Limits and stability</a></li>
-        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.1/mods">Go reference</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-mods-go@v0.2.0-beta.2/mods">Go reference</a></li>
         </ul>
     </details>
   </aside>
   <article class="content">
     <h1>Limits and stability</h1>
-    <nav class="toc" aria-label="On this page"><a href="#a-hook-that-fails-is-skipped">A hook that fails is skipped</a><a href="#what-the-binary-can-reach">What the binary can reach</a><a href="#not-supported">Not supported</a><a href="#what-has-been-tested">What has been tested</a><a href="#versions">Versions</a></nav>
-    <h2 id="a-hook-that-fails-is-skipped">A hook that fails is skipped</h2>
-<p>Claude Code treats a failing hook as absent, and the generated module attaches no <code>.catch</code> handler.
-So when a <code>tool.call</code> or <code>tool.check</code> hook fails before calling <code>next</code>, the decision is the one
-Claude Code would have made without the mod. With Claude Code 2.1.332, a handler that returned an
-error, a handler that panicked and a plugin with its binary removed all let the command run.</p>
-<p><a href="/guides/#refuse-when-the-handler-fails">A wrapper in Go</a> covers errors and panics. It cannot cover a
-binary that does not run. Do not rely on a Go mod as the only thing between Claude and an action you
-must prevent.</p>
+    <nav class="toc" aria-label="On this page"><a href="#a-hook-that-fails-is-skipped-unless-you-ask-otherwise">A hook that fails is skipped unless you ask otherwise</a><a href="#what-the-binary-can-reach">What the binary can reach</a><a href="#not-supported">Not supported</a><a href="#what-has-been-tested">What has been tested</a><a href="#versions">Versions</a></nav>
+    <h2 id="a-hook-that-fails-is-skipped-unless-you-ask-otherwise">A hook that fails is skipped unless you ask otherwise</h2>
+<p>Claude Code treats a failing hook as absent. With Claude Code 2.1.332, a handler that returned an
+error, a handler that panicked and a plugin with its binary removed all let the command run.
+<a href="/guides/#refuse-when-the-hook-fails"><code>FailClosed</code></a> refuses in those cases.</p>
+<p>It cannot help when Claude Code does not load the plugin, and a handler that hangs holds the call
+instead of refusing it. <code>FailClosed</code> is new in v0.2.0-beta.2. Do not rely on a mod as the
+only thing between Claude and an action you must prevent.</p>
 <h2 id="what-the-binary-can-reach">What the binary can reach</h2>
 <p>Your program is a native process running as you. It can read files, open connections and start
 programs without going through Claude Code, and none of that shows in <code>claude plugin validate</code>.
@@ -90,7 +89,7 @@ on macOS.</p>
 <p><code>tool.check</code>, <code>Deny</code> and the other typed events have unit tests only, as do most mods API methods and
 helpers. Installing a mod from a marketplace is not tested.</p>
 <h2 id="versions">Versions</h2>
-<p>The newest release is <code>v0.2.0-beta.1</code>. The API may still change before <code>v0.2.0</code>, and the
+<p>The newest release is <code>v0.2.0-beta.2</code>. The API may still change before <code>v0.2.0</code>, and the
 <a href="https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md">changelog</a> will say how. Pin the
 version in <code>go install</code> and <code>go get</code>, because <code>@latest</code> picks <code>v0.1.0</code>. Rebuild your plugin after
 upgrading either one, and keep <code>modgo</code> and the <code>mods</code> package at the same version.</p>

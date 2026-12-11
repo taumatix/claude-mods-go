@@ -1,13 +1,12 @@
-## A hook that fails is skipped
+## A hook that fails is skipped unless you ask otherwise
 
-Claude Code treats a failing hook as absent, and the generated module attaches no `.catch` handler.
-So when a `tool.call` or `tool.check` hook fails before calling `next`, the decision is the one
-Claude Code would have made without the mod. With Claude Code 2.1.332, a handler that returned an
+Claude Code treats a failing hook as absent. With Claude Code 2.1.332, a handler that returned an
 error, a handler that panicked and a plugin with its binary removed all let the command run.
+[`FailClosed`](/guides/#refuse-when-the-hook-fails) refuses in those cases.
 
-[A wrapper in Go](/guides/#refuse-when-the-handler-fails) covers errors and panics. It cannot cover a
-binary that does not run. Do not rely on a Go mod as the only thing between Claude and an action you
-must prevent.
+It cannot help when Claude Code does not load the plugin, and a handler that hangs holds the call
+instead of refusing it. `FailClosed` is new in v0.2.0-beta.2. Do not rely on a mod as the
+only thing between Claude and an action you must prevent.
 
 ## What the binary can reach
 
@@ -37,7 +36,7 @@ helpers. Installing a mod from a marketplace is not tested.
 
 ## Versions
 
-The newest release is `v0.2.0-beta.1`. The API may still change before `v0.2.0`, and the
+The newest release is `v0.2.0-beta.2`. The API may still change before `v0.2.0`, and the
 [changelog](https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md) will say how. Pin the
 version in `go install` and `go get`, because `@latest` picks `v0.1.0`. Rebuild your plugin after
 upgrading either one, and keep `modgo` and the `mods` package at the same version.

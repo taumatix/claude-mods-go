@@ -9,21 +9,23 @@ the tool's own arguments as JSON, such as `command` for Bash or `file_path` for 
 `mods.Deny(reason)` to refuse, and Claude reads the reason. Return `c.Pass()` to let the call through.
 The [example on the front page](/) is a complete mod doing this.
 
-## Refuse when the handler fails
+## Refuse when the hook fails
 
-An error or panic from a handler does not block anything: Claude Code skips the hook and the tool
-runs. The generated module sets no `.catch` handler, so turn failures into a refusal in Go:
+By default an error or panic from a handler, or a binary that cannot run, does not block anything:
+Claude Code skips the hook and the tool runs. A mod that guards should say so:
 
 ```go include=mods/site_test.go#failclosed
 ```
 
-Wrap each handler you register, as in `app.OnToolCall("Bash", failClosed(guard))`, where `guard` is
-your handler function.
+Its `tool.call` and `tool.check` hooks then refuse when they fail, and its `prompt.submit` hooks drop
+the prompt. If the tool had already run, Claude does not get the result.
 
-This works only while your code is running. If the binary is missing, was not built for the platform,
-or takes longer than Claude Code allows, the hook is skipped and the call runs. A hook that must hold
-in those cases belongs in Claude Code's
-[permission rules](https://code.claude.com/docs/en/permissions) or in a JavaScript mod with `.catch`.
+Build with the `modgo` of the same version as the library. A plugin built by an older one refuses
+every call it guards and says why.
+
+This needs Claude Code to load the plugin. A handler that hangs holds the call. Rules that must hold
+without the mod belong in Claude Code's
+[permission rules](https://code.claude.com/docs/en/permissions).
 
 ## Rewrite a tool call
 

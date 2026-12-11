@@ -24,10 +24,9 @@ When Claude tries a Bash command containing `git push` and `--force`, the call i
 reads `forced pushes are not allowed here`. The match is on the text of the command, so `git push -f`
 gets through.
 
-**A guard written this way fails open.** If the handler returns an error or panics, or the binary
-cannot start, Claude Code skips the hook and the command runs. [Refuse when the handler
-fails](/guides/#refuse-when-the-handler-fails) covers the first two. Nothing in this release covers
-the third.
+**Keep `FailClosed` on a guard.** Without it, if the handler returns an error or panics, or the
+binary cannot start, Claude Code skips the hook and the command runs. See [Refuse when the hook
+fails](/guides/#refuse-when-the-hook-fails).
 
 ## What it does not do
 
@@ -38,5 +37,5 @@ the third.
 - The Go binary is an ordinary process with your user's permissions. The mod's declared calls do
   not describe what it can do.
 
-The newest release, `v0.2.0-beta.1`, is a pre-release. [Limits and stability](/limits/) has the full
+The newest release, `v0.2.0-beta.2`, is a pre-release. [Limits and stability](/limits/) has the full
 list.

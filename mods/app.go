@@ -52,7 +52,22 @@ type App struct {
 	regs                       []registration
 	uses                       map[Method]bool
 	idleTimeout                time.Duration
+	failClosed                 bool
 }
+
+// FailClosed makes the mod's tool.call, tool.check and prompt.submit hooks
+// refuse when they cannot answer: the handler returns an error or panics, or
+// the program cannot be started. Without it Claude Code skips a failed hook and
+// the call goes ahead. A tool.call that failed after the tool ran has its
+// result withheld; the tool's effects remain.
+//
+// It does not cover a plugin that Claude Code does not load at all. A handler
+// that hangs is not a failure: the call waits for it, since Claude Code does
+// not count time in the Go program against the hook's time limit.
+func (a *App) FailClosed() *App { a.failClosed = true; return a }
+
+// guardEvents are the events whose answer can refuse something.
+var guardEvents = map[string]bool{"tool.call": true, "tool.check": true, "prompt.submit": true}
 
 // New starts a mod. name becomes the plugin name; Claude Code allows letters,
 // digits and hyphens, and refuses a name that begins with "claude-".
@@ -119,7 +134,9 @@ func (a *App) On(event string, h Handler, opts ...Option) *App {
 func (a *App) Manifest() (Manifest, error) {
 	m := Manifest{Name: a.name, Version: a.version, Description: a.description, Hooks: []Hook{}, Uses: []Method{}}
 	for _, r := range a.regs {
-		m.Hooks = append(m.Hooks, r.hook)
+		hook := r.hook
+		hook.Closed = a.failClosed && guardEvents[hook.Event]
+		m.Hooks = append(m.Hooks, hook)
 	}
 	for u := range a.uses {
 		if !IsKnown(u) {
