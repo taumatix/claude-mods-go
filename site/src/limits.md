@@ -28,10 +28,10 @@ code is compiled, so a reviewer needs the Go source and a build they trust.
 
 The repository's end-to-end tests load built plugins into a real `claude -p` run with
 `--plugin-dir`. They cover the three transports, `session.start`, `command.run`, a `tool.call`
-rewrite, a failed `$` call and a daemon that dies mid-session. CI runs them on Linux and Windows, not
+rewrite, `tool.check` answers (allow, ask, deny, and a refusal from a failing `FailClosed` hook), a failed `$` call and a daemon that dies mid-session. CI runs them on Linux and Windows, not
 on macOS.
 
-`tool.check`, `Deny` and the other typed events have unit tests only, as do most mods API methods and
+`Deny` and the other typed events have unit tests only, as do most mods API methods and
 helpers. Installing a mod from a marketplace is not tested.
 
 ## Versions
