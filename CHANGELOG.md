@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Tested against Claude Code 2.1.341, up from 2.1.332: the end-to-end tests pass on it and CI now runs them there.
+- Tested against Claude Code 2.1.346, up from 2.1.332: the end-to-end tests pass on it and CI now runs them there.
 - Fixed: `modgo build` said only `exit status 1` for an invalid mod. It now prints the reason, such as
   `mods: name registers no hooks`.
 - Fixed: passing a typed event to `Ctx.Next` lost fields. `c.Next(toolCallEvent)` sent a Bash call
