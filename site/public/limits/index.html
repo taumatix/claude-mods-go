@@ -84,9 +84,9 @@ code is compiled, so a reviewer needs the Go source and a build they trust.</p>
 <h2 id="what-has-been-tested">What has been tested</h2>
 <p>The repository's end-to-end tests load built plugins into a real <code>claude -p</code> run with
 <code>--plugin-dir</code>. They cover the three transports, <code>session.start</code>, <code>command.run</code>, a <code>tool.call</code>
-rewrite, a failed <code>$</code> call and a daemon that dies mid-session. CI runs them on Linux and Windows, not
+rewrite, <code>tool.check</code> answers (allow, ask, deny, and a refusal from a failing <code>FailClosed</code> hook), a failed <code>$</code> call and a daemon that dies mid-session. CI runs them on Linux and Windows, not
 on macOS.</p>
-<p><code>tool.check</code>, <code>Deny</code> and the other typed events have unit tests only, as do most mods API methods and
+<p><code>Deny</code> and the other typed events have unit tests only, as do most mods API methods and
 helpers. Installing a mod from a marketplace is not tested.</p>
 <h2 id="versions">Versions</h2>
 <p>The newest release is <code>v0.2.0-beta.2</code>. The API may still change before <code>v0.2.0</code>, and the
