@@ -7,10 +7,10 @@ version of its own. This file says which Claude Code the bridge was built and te
 - name: claude-code
   kind: npm
   package: "@anthropic-ai/claude-code"
-  version: 2.1.332
-  checked: 2026-11-26
+  version: 2.1.341
+  checked: 2026-12-12
   note: >-
-    the end-to-end tests run `claude -p` against this release (mods docs now say v2.1.287 or later); re-run green against 2.1.332 on 2026-11-26 (2.1.330 on 2026-11-23, 2.1.327 on 2026-11-19).
+    the end-to-end tests run `claude -p` against this release (mods docs now say v2.1.287 or later); re-run green against 2.1.341 on 2026-12-12 (2.1.332 on 2026-11-26, 2.1.330 on 2026-11-23, 2.1.327 on 2026-11-19).
     The public type definitions lag the docs: `model.complete`'s result shape and the
     presence of `$.process.spawn` differ between releases, so typed results are lenient
     and the generated shim falls back from the daemon to the one-shot transport.
