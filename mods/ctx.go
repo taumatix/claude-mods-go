@@ -2,10 +2,12 @@ package mods
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // HostError is a mods API call, or next(e), that threw in JavaScript.
@@ -39,8 +41,9 @@ type Ctx struct {
 	run string
 	raw json.RawMessage
 
-	mu  sync.Mutex
-	cid int
+	mu   sync.Mutex
+	cid  int
+	dead atomic.Bool
 }
 
 func (a *App) newCtx(drv driver, run string, raw json.RawMessage) *Ctx {
@@ -128,9 +131,20 @@ func keepUndeclared(original, event json.RawMessage, declared map[string]bool) j
 // Pass is next(e) with the event unchanged.
 func (c *Ctx) Pass() (json.RawMessage, error) { return c.Next(c.raw) }
 
+var errAbandoned = errors.New("mods: the hook was refused after its deadline, so this call was not made")
+
+// abandon ends the Ctx's run: every later call to the host fails. The deadline of a guard does this.
+func (c *Ctx) abandon() { c.dead.Store(true) }
+
 func (c *Ctx) roundtrip(s Step) (json.RawMessage, error) {
+	if c.dead.Load() {
+		return nil, errAbandoned
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.dead.Load() {
+		return nil, errAbandoned
+	}
 	c.cid++
 	s.CID, s.Run = c.cid, c.run
 	r, err := c.drv.step(s)

@@ -5,7 +5,7 @@ error, a handler that panicked and a plugin with its binary removed all let the 
 [`FailClosed`](/guides/#refuse-when-the-hook-fails) refuses in those cases.
 
 It cannot help when Claude Code does not load the plugin, and a handler that hangs holds the call
-instead of refusing it. `FailClosed` is new in v0.2.0-beta.2. Do not rely on a mod as the
+instead of refusing it, unless the mod sets `GuardDeadline`. `FailClosed` is new in v0.2.0-beta.2. Do not rely on a mod as the
 only thing between Claude and an action you must prevent.
 
 ## What the binary can reach

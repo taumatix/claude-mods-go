@@ -53,6 +53,7 @@ type App struct {
 	uses                       map[Method]bool
 	idleTimeout                time.Duration
 	failClosed                 bool
+	guardDeadline              time.Duration
 }
 
 // FailClosed makes the mod's tool.call, tool.check and prompt.submit hooks
@@ -63,8 +64,18 @@ type App struct {
 //
 // It does not cover a plugin that Claude Code does not load at all. A handler
 // that hangs is not a failure: the call waits for it, since Claude Code does
-// not count time in the Go program against the hook's time limit.
+// not count time in the Go program against the hook's time limit. GuardDeadline
+// bounds the wait.
 func (a *App) FailClosed() *App { a.failClosed = true; return a }
+
+// GuardDeadline makes a fail-closed guard (see FailClosed) that has not answered after d refuse. Without it a handler
+// that never returns holds the call for ever, because Claude Code does not count time in the Go program against the
+// hook's time limit. Zero, the default, sets no deadline.
+//
+// Choose d longer than the slowest answer you would accept, including the host calls the guard makes. The handler is not
+// stopped: Go cannot stop a goroutine, so it keeps running, and any host call it makes after the deadline fails. It
+// applies only to the hooks FailClosed covers, and only when FailClosed is set.
+func (a *App) GuardDeadline(d time.Duration) *App { a.guardDeadline = d; return a }
 
 // guardEvents are the events whose answer can refuse something.
 var guardEvents = map[string]bool{"tool.call": true, "tool.check": true, "prompt.submit": true}

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added: `App.GuardDeadline(d)`. A `FailClosed` guard (`tool.call`, `tool.check`, `prompt.submit`) that has not answered after `d` is refused with a reason that says it did not answer, and its handler's later calls to the host fail. Without it a handler that never returns holds the call for ever, since Claude Code does not count time in the Go program against the hook's limit (from its docs; not run live). Off by default: pick `d` longer than your slowest legitimate answer, including the host calls the guard makes. The handler itself keeps running, because Go cannot stop a goroutine.
 - Added: `App.Harness`, which runs a mod's handlers in `go test` against answers you supply for the host calls and for `next(e)`, records what the handler asked for, and reports a failed fail-closed guard as `Refused`. It is not Claude Code: it does not decide which hook an event reaches, run the shim or know what the real methods return. `Fire` takes the first hook for an event and `FireMatching` the one registered with a given `Where`. New `Harness`, `Call`, `Result`, `HandlerError` and `ErrNoHook`.
 - Tested against Claude Code 2.1.346, up from 2.1.332: the end-to-end tests pass on it and CI now runs them there.
 - Fixed: `modgo build` said only `exit status 1` for an invalid mod. It now prints the reason, such as

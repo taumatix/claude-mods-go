@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"sync"
 )
 
 // ErrNoHook is returned by a Harness when the App registered no hook that matches what it was asked to fire.
@@ -48,7 +49,9 @@ type Harness struct {
 	// back. Unset, next fails.
 	Next func(e json.RawMessage) (any, error)
 
-	app   *App
+	app *App
+
+	mu    sync.Mutex
 	calls []Call
 }
 
@@ -85,10 +88,14 @@ func (h *Harness) fire(event string, match map[string]string, byMatch bool, e an
 	if err != nil {
 		return Result{}, fmt.Errorf("mods: encoding the event: %w", err)
 	}
+	h.mu.Lock()
 	h.calls = nil
+	h.mu.Unlock()
 	closed := h.app.failClosed && guardEvents[event]
 	step := h.app.execute(h, "harness", Start{Reg: reg, Event: event, E: raw, Closed: closed})
-	res := Result{Calls: h.calls, Value: step.Value}
+	h.mu.Lock()
+	res := Result{Calls: append([]Call(nil), h.calls...), Value: step.Value}
+	h.mu.Unlock()
 	if step.Op == OpError {
 		res.Refused = closed
 		return res, &HandlerError{Message: step.Message}
@@ -107,13 +114,13 @@ func nonNil(m map[string]string) map[string]string {
 func (h *Harness) step(s Step) (Resume, error) {
 	switch s.Op {
 	case OpNext:
-		h.calls = append(h.calls, Call{Method: "next", Next: true, Event: s.Event})
+		h.record(Call{Method: "next", Next: true, Event: s.Event})
 		if h.Next == nil {
 			return Resume{CID: s.CID, OK: false, Error: "Harness.Next is not set"}, nil
 		}
 		return answer(s.CID, h.Next)(s.Event)
 	case OpCall:
-		h.calls = append(h.calls, Call{Method: Method(s.Method), Args: s.Args})
+		h.record(Call{Method: Method(s.Method), Args: s.Args})
 		if h.Host == nil {
 			return Resume{CID: s.CID, OK: false, Error: "Harness.Host is not set, so " + s.Method + " has no answer"}, nil
 		}
@@ -135,4 +142,11 @@ func answer(cid int, f func(json.RawMessage) (any, error)) func(json.RawMessage)
 		}
 		return Resume{CID: cid, OK: true, Value: b}, nil
 	}
+}
+
+// record notes a call. A handler that was refused after a deadline can still be running, so this is locked.
+func (h *Harness) record(c Call) {
+	h.mu.Lock()
+	h.calls = append(h.calls, c)
+	h.mu.Unlock()
 }
