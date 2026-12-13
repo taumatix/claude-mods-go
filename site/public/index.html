@@ -115,7 +115,7 @@ fails</a>.</p>
 <li>It cannot draw in the interface (<code>$.ui.open</code>), keep <code>$.state</code>, run timers (<code>$.clock.every</code>) or
 read <code>$.env</code>.</li>
 <li>It cannot hook <code>turn.step</code>, which streams.</li>
-<li><code>claude plugin test</code> cannot exercise a Go mod, and there is no replacement test harness yet.</li>
+<li><code>claude plugin test</code> cannot exercise a Go mod. <code>App.Harness</code> runs handlers in <code>go test</code> against answers you give, which is not Claude Code.</li>
 <li>The Go binary is an ordinary process with your user's permissions. The mod's declared calls do
 not describe what it can do.</li>
 </ul>

@@ -180,14 +180,27 @@ build. The <a href="/reference/#mods-api-methods">reference</a> lists the method
 <code>mods.UILog</code> and call <code>c.UI.Log</code>.</p>
 <h2 id="test-a-mod">Test a mod</h2>
 <p><code>claude plugin test</code> replaces <code>$.process</code>, which is how the plugin reaches your binary, so it cannot
-run a Go mod. Two things do work:</p>
+run a Go mod. Three things do work:</p>
 <ul>
-<li>Put the decision in an ordinary function and test it with <code>go test</code>.</li>
-<li>Build the plugin and drive a command with <code>claude -p &quot;/yourcommand&quot; --plugin-dir plugin</code>. A handler
+<li>
+<p>Put the decision in an ordinary function and test it with <code>go test</code>.</p>
+</li>
+<li>
+<p>Run the handlers themselves in <code>go test</code> with <code>App.Harness</code>. It fires an event at your mod in the same
+process and answers the host calls the handler makes from functions you set, and it records those calls:</p>
+<pre><code class="language-go"></code></pre>
+<p>A handler's error is a <code>*mods.HandlerError</code>, and for a <code>FailClosed</code> guard the result says <code>Refused</code>. The
+harness is not Claude Code. It does not decide which hook an event reaches (use <code>FireMatching</code> with the
+exact <code>Where</code> you registered), it does not run the generated shim, and it does not know what the real
+methods return: <code>Host</code> and <code>Next</code> say what they return in the test.</p>
+</li>
+<li>
+<p>Build the plugin and drive a command with <code>claude -p &quot;/yourcommand&quot; --plugin-dir plugin</code>. A handler
 can answer a command without any model call. To exercise a <code>tool.call</code> hook the
 same way, have a command raise the call with <code>c.Call(mods.ToolCall, ...)</code>, as
 <a href="https://github.com/taumatix/claude-mods-go/blob/main/e2e/toolcall/main.go">the library's own test</a>
-does.</li>
+does.</p>
+</li>
 </ul>
 <p>When a hook fails, <code>claude -p</code> prints it:</p>
 <pre><code class="language-text">guard: tool.call hook skipped: threw guard: $.process.run(...

@@ -22,7 +22,7 @@ code is compiled, so a reviewer needs the Go source and a build they trust.
 - `$.env`.
 - Drawing with element trees: `$.ui.open`, `$.ui.resolve`, `$.ui.blit`.
 - Streaming events such as `turn.step`.
-- `claude plugin test`.
+- `claude plugin test` on a Go mod. `App.Harness` stands in for it in `go test`, with answers you supply.
 
 ## What has been tested
 

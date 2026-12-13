@@ -33,7 +33,7 @@ fails](/guides/#refuse-when-the-hook-fails).
 - It cannot draw in the interface (`$.ui.open`), keep `$.state`, run timers (`$.clock.every`) or
   read `$.env`.
 - It cannot hook `turn.step`, which streams.
-- `claude plugin test` cannot exercise a Go mod, and there is no replacement test harness yet.
+- `claude plugin test` cannot exercise a Go mod. `App.Harness` runs handlers in `go test` against answers you give, which is not Claude Code.
 - The Go binary is an ordinary process with your user's permissions. The mod's declared calls do
   not describe what it can do.
 

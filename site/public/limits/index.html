@@ -79,7 +79,7 @@ code is compiled, so a reviewer needs the Go source and a build they trust.</p>
 <li><code>$.env</code>.</li>
 <li>Drawing with element trees: <code>$.ui.open</code>, <code>$.ui.resolve</code>, <code>$.ui.blit</code>.</li>
 <li>Streaming events such as <code>turn.step</code>.</li>
-<li><code>claude plugin test</code>.</li>
+<li><code>claude plugin test</code> on a Go mod. <code>App.Harness</code> stands in for it in <code>go test</code>, with answers you supply.</li>
 </ul>
 <h2 id="what-has-been-tested">What has been tested</h2>
 <p>The repository's end-to-end tests load built plugins into a real <code>claude -p</code> run with

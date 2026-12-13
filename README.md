@@ -99,6 +99,7 @@ pass `0` to never exit; keep state that must survive in `$.store`.
 
 `go test ./...` runs unit tests and, when `claude` is on `PATH` (or `CLAUDE_BIN`), end-to-end tests
 that build mods and run them with `claude -p "/command" --plugin-dir`, in all three transports.
-`claude plugin test` stubs `$.process.*`, so it cannot exercise a Go mod.
+`claude plugin test` stubs `$.process.*`, so it cannot exercise a Go mod. `App.Harness` runs a mod's handlers in
+your own `go test` against answers you give for the host calls; it is not Claude Code.
 
 License: Apache-2.0.
