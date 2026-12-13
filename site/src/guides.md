@@ -92,9 +92,19 @@ In the one-process-per-step transport, standard output carries the reply to Clau
 ## Test a mod
 
 `claude plugin test` replaces `$.process`, which is how the plugin reaches your binary, so it cannot
-run a Go mod. Two things do work:
+run a Go mod. Three things do work:
 
 - Put the decision in an ordinary function and test it with `go test`.
+- Run the handlers themselves in `go test` with `App.Harness`. It fires an event at your mod in the same
+  process and answers the host calls the handler makes from functions you set, and it records those calls:
+
+  ```go include=mods/site_test.go#harness
+  ```
+
+  A handler's error is a `*mods.HandlerError`, and for a `FailClosed` guard the result says `Refused`. The
+  harness is not Claude Code. It does not decide which hook an event reaches (use `FireMatching` with the
+  exact `Where` you registered), it does not run the generated shim, and it does not know what the real
+  methods return: `Host` and `Next` say what they return in the test.
 - Build the plugin and drive a command with `claude -p "/yourcommand" --plugin-dir plugin`. A handler
   can answer a command without any model call. To exercise a `tool.call` hook the
   same way, have a command raise the call with `c.Call(mods.ToolCall, ...)`, as

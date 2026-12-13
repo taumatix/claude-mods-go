@@ -121,3 +121,26 @@ func TestSiteSnippetsRegister(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSiteHarness(t *testing.T) {
+	// site:begin harness
+	app := mods.New("guard").Uses(mods.ToolCall)
+	app.OnToolCall("Bash", func(c *mods.Ctx, e mods.ToolCallEvent) (any, error) {
+		if strings.Contains(string(e.Input), "rm -rf") {
+			return mods.Deny("destructive"), nil
+		}
+		return c.Next(e)
+	})
+
+	h := app.Harness()
+	h.Next = func(json.RawMessage) (any, error) { return map[string]string{"text": "ran"}, nil }
+
+	res, err := h.Fire("tool.call", map[string]any{"tool": "Bash", "command": "rm -rf /"})
+	// site:end harness
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(res.Value) != `{"deny":"destructive"}` || len(res.Calls) != 0 {
+		t.Errorf("value %s, calls %+v: want the denial and no call to next", res.Value, res.Calls)
+	}
+}
