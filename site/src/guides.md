@@ -23,7 +23,7 @@ the prompt. If the tool had already run, Claude does not get the result.
 Build with the `modgo` of the same version as the library. A plugin built by an older one refuses
 every call it guards and says why.
 
-This needs Claude Code to load the plugin. A handler that hangs holds the call. Rules that must hold
+This needs Claude Code to load the plugin. A handler that hangs holds the call unless you set `app.GuardDeadline(d)`, which refuses a guard that has not answered after `d`; its handler keeps running, and any host call it makes after that fails. Rules that must hold
 without the mod belong in Claude Code's
 [permission rules](https://code.claude.com/docs/en/permissions).
 

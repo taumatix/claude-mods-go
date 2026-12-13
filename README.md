@@ -68,7 +68,8 @@ See [examples/tally](examples/tally) for a mod that keeps state in `$.store`.
 - Failed `$` calls come back to the handler as errors. If the handler returns an error or panics,
   or the binary cannot run, Claude Code skips the hook: a `tool.call` it was guarding goes ahead.
   **A mod that guards should say `mods.New("guard").FailClosed()`**, which refuses in those cases
-  instead, for `tool.call`, `tool.check` and `prompt.submit`. A handler that hangs holds the call.
+  instead, for `tool.call`, `tool.check` and `prompt.submit`. A handler that hangs holds the call
+  unless `app.GuardDeadline(d)` is set, which refuses a guard that has not answered after `d`.
 
 ### Transports
 
