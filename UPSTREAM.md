@@ -8,7 +8,7 @@ version of its own. This file says which Claude Code the bridge was built and te
   kind: npm
   package: "@anthropic-ai/claude-code"
   version: 2.1.346
-  checked: 2026-12-12
+  checked: 2026-12-14
   note: >-
     the end-to-end tests run `claude -p` against this release (mods docs now say v2.1.287 or later); re-run green against 2.1.346 on 2026-12-12 (2.1.341 the same day, 2.1.332 on 2026-11-26, 2.1.330 on 2026-11-23, 2.1.327 on 2026-11-19).
     The public type definitions lag the docs: `model.complete`'s result shape and the
