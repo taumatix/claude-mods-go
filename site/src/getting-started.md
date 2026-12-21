@@ -7,7 +7,7 @@
 ## Install modgo
 
 ```sh
-go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.2
+go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.3
 ```
 
 Name the version. `@latest` skips pre-releases and installs `v0.1.0`, which has fewer events and no
@@ -28,7 +28,7 @@ Save this as `main.go`:
 Then add the library:
 
 ```sh
-go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.2
+go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.3
 ```
 
 The name given to `mods.New` becomes the plugin name. `Uses` lists every mods API method the

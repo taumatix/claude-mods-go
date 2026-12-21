@@ -36,7 +36,7 @@ Build the new event from `c.Raw()` and pass it to `c.Next`:
 
 Up to v0.2.0-beta.2, do not pass the typed event to `c.Next`: it sends a Bash call with no
 `command`, which fails with `InputValidationError`, and other typed events lose the fields their
-struct does not name. The main branch keeps them; that is not yet released.
+struct does not name. From v0.2.0-beta.3 they keep them.
 
 ## Answer a permission check
 

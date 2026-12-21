@@ -37,5 +37,5 @@ fails](/guides/#refuse-when-the-hook-fails).
 - The Go binary is an ordinary process with your user's permissions. The mod's declared calls do
   not describe what it can do.
 
-The newest release, `v0.2.0-beta.2`, is a pre-release. [Limits and stability](/limits/) has the full
+The newest release, `v0.2.0-beta.3`, is a pre-release. [Limits and stability](/limits/) has the full
 list.

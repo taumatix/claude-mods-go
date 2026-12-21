@@ -9,7 +9,7 @@ splits the work: you write handlers in Go against package `mods`; `modgo build` 
 generates a small JavaScript shim that forwards each event to your binary and carries out the
 `$` calls and `next(e)` your handler asks for.
 
-> **Beta.** `v0.2.0-beta.2` has typed handlers for 18 events (others go through `App.On`, and
+> **Beta.** `v0.2.0-beta.3` has typed handlers for 18 events (others go through `App.On`, and
 > streaming events such as `turn.step` do not work), it builds for Linux, macOS and Windows, and the end-to-end tests run the
 > daemon, one-shot and auto transports against real Claude Code. The API may still change before
 > `v0.2.0`, with a note in the [changelog](CHANGELOG.md). Pin the version: Go's `@latest` skips
@@ -18,8 +18,8 @@ generates a small JavaScript shim that forwards each event to your binary and ca
 ## Install
 
 ```sh
-go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.2
-go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.2
+go install github.com/taumatix/claude-mods-go/cmd/modgo@v0.2.0-beta.3
+go get github.com/taumatix/claude-mods-go/mods@v0.2.0-beta.3
 ```
 
 Requires Go 1.23+ and Claude Code with mods (2.1.290+). The Claude Code release it was last run

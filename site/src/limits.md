@@ -36,7 +36,7 @@ helpers. Installing a mod from a marketplace is not tested.
 
 ## Versions
 
-The newest release is `v0.2.0-beta.2`. The API may still change before `v0.2.0`, and the
+The newest release is `v0.2.0-beta.3`. The API may still change before `v0.2.0`, and the
 [changelog](https://github.com/taumatix/claude-mods-go/blob/main/CHANGELOG.md) will say how. Pin the
 version in `go install` and `go get`, because `@latest` picks `v0.1.0`. Rebuild your plugin after
 upgrading either one, and keep `modgo` and the `mods` package at the same version.
